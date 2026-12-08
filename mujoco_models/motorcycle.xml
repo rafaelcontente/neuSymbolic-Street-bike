@@ -13,7 +13,8 @@
             
             <body name="rear_wheel" pos="0 -0.6 0.3">
                 <joint name="rear_spin" type="hinge" axis="1 0 0" damping="0.05"/>
-                <geom name="rear_wheel_geom" type="cylinder" size="0.3 0.1" rgba="0.1 0.1 0.1 1" friction="1.5 0.5 0.1"/>
+                <!-- euler="0 90 0" rotates the cylinder from Z-axis to X-axis so it rolls properly -->
+                <geom name="rear_wheel_geom" type="cylinder" size="0.3 0.1" euler="0 90 0" rgba="0.1 0.1 0.1 1" friction="1.5 0.5 0.1"/>
             </body>
             
             <body name="front_fork" pos="0 0.6 0.3">
@@ -21,7 +22,7 @@
                 <geom name="fork_geom" type="capsule" size="0.05" fromto="0 0 0 0 0.2 -0.4"/>
                 <body name="front_wheel" pos="0 0.2 -0.4">
                     <joint name="front_spin" type="hinge" axis="1 0 0" damping="0.05"/>
-                    <geom name="front_wheel_geom" type="cylinder" size="0.3 0.1" rgba="0.1 0.1 0.1 1" friction="1.5 0.5 0.1"/>
+                    <geom name="front_wheel_geom" type="cylinder" size="0.3 0.1" euler="0 90 0" rgba="0.1 0.1 0.1 1" friction="1.5 0.5 0.1"/>
                 </body>
             </body>
         </body>

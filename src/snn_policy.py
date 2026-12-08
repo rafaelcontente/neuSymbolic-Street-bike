@@ -9,21 +9,23 @@ class SpikingActor(nn.Module):
         # Surrogate gradient for backpropagation through time
         spike_grad = surrogate.fast_sigmoid()
         
-        # Layer 1
+        # Lower threshold (0.5) and input scaling to ensure neurons actually spike
+        # with small continuous observation values
+        
         self.fc1 = nn.Linear(obs_dim, hidden_dim)
-        self.lif1 = snn.Leaky(beta=0.9, spike_grad=spike_grad, learn_beta=True)
+        self.lif1 = snn.Leaky(beta=0.9, threshold=0.5, spike_grad=spike_grad, learn_beta=True)
         
-        # Layer 2
         self.fc2 = nn.Linear(hidden_dim, hidden_dim)
-        self.lif2 = snn.Leaky(beta=0.9, spike_grad=spike_grad, learn_beta=True)
+        self.lif2 = snn.Leaky(beta=0.9, threshold=0.5, spike_grad=spike_grad, learn_beta=True)
         
-        # Output Layer
         self.fc_out = nn.Linear(hidden_dim, action_dim)
-        self.lif_out = snn.Leaky(beta=0.9, spike_grad=spike_grad, learn_beta=True)
+        self.lif_out = snn.Leaky(beta=0.9, threshold=0.5, spike_grad=spike_grad, learn_beta=True)
 
     def forward(self, x, mem1, mem2, mem_out):
-        # Forward pass through time step
-        cur1 = self.fc1(x)
+        # Scale input to ensure it crosses the spiking threshold
+        x_scaled = x * 10.0 
+        
+        cur1 = self.fc1(x_scaled)
         spk1, mem1 = self.lif1(cur1, mem1)
         
         cur2 = self.fc2(spk1)
@@ -32,5 +34,5 @@ class SpikingActor(nn.Module):
         cur_out = self.fc_out(spk2)
         spk_out, mem_out = self.lif_out(cur_out, mem_out)
         
-        # Return membrane potential for continuous action, plus memories for next step
+        # Return membrane potential for continuous action, plus memories and spikes for metrics
         return cur_out, mem1, mem2, mem_out, spk1, spk2, spk_out

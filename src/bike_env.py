@@ -18,8 +18,18 @@ class StreetBikeEnv(gym.Env):
         super().reset(seed=seed)
         mujoco.mj_resetData(self.model, self.data)
         self.current_step = 0
+        
+        # Start upright
+        self.data.qpos[0] = 0.0  # forward position
+        self.data.qpos[1] = 0.0  # roll angle
+        
+        # CRITICAL FIX: Start at target velocity to break the "standing still" local optimum!
+        self.data.qvel[0] = 5.0  # Initial forward velocity (m/s)
+        
+        # Domain Randomization
         self.model.body_mass[1] = np.random.uniform(150, 250)
         self.model.geom_friction[0, 0] = np.random.uniform(1.5, 2.5)
+        
         return self._get_obs(), {}
 
     def _get_obs(self):
@@ -32,13 +42,14 @@ class StreetBikeEnv(gym.Env):
 
     def step(self, action):
         steer_act = action[0] * 10.0
-        drive_act = action[1] * 50.0  # Increased max torque
+        drive_act = action[1] * 200.0  # Increased max torque to 200 Nm to maintain speed
         
         self.data.ctrl[0] = steer_act
         self.data.ctrl[1] = drive_act
         
+        # Lateral perturbation (wind/push)
         if np.random.rand() < 0.05:
-            self.data.qfrc_applied[1] = np.random.uniform(-10, 10)
+            self.data.qfrc_applied[1] = np.random.uniform(-15, 15)
         else:
             self.data.qfrc_applied[1] = 0.0
 
@@ -49,8 +60,8 @@ class StreetBikeEnv(gym.Env):
         roll_angle = obs[0]
         vel_y = obs[4]
         
-        # STRONGER incentive for forward velocity to prevent "balancing in place"
-        reward = -2.0 * (roll_angle ** 2) + 2.0 * vel_y - 0.01 * (steer_act ** 2 + drive_act ** 2)
+        # Massive reward for maintaining velocity, heavy penalty for leaning
+        reward = 10.0 * vel_y - 5.0 * (roll_angle ** 2) - 0.001 * (steer_act ** 2 + drive_act ** 2)
         
         terminated = abs(roll_angle) > 0.8 
         truncated = self.current_step >= self.max_steps

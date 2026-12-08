@@ -18,11 +18,8 @@ class StreetBikeEnv(gym.Env):
         super().reset(seed=seed)
         mujoco.mj_resetData(self.model, self.data)
         self.current_step = 0
-        
-        # Domain Randomization: Variação de massa e atrito
         self.model.body_mass[1] = np.random.uniform(150, 250)
-        self.model.geom_friction[0, 0] = np.random.uniform(1.0, 2.0)
-        
+        self.model.geom_friction[0, 0] = np.random.uniform(1.5, 2.5)
         return self._get_obs(), {}
 
     def _get_obs(self):
@@ -35,14 +32,13 @@ class StreetBikeEnv(gym.Env):
 
     def step(self, action):
         steer_act = action[0] * 10.0
-        drive_act = action[1] * 20.0
+        drive_act = action[1] * 50.0  # Increased max torque
         
         self.data.ctrl[0] = steer_act
         self.data.ctrl[1] = drive_act
         
-        # Perturbação lateral aleatória (simula vento ou desequilíbrio)
         if np.random.rand() < 0.05:
-            self.data.qfrc_applied[1] = np.random.uniform(-15, 15)
+            self.data.qfrc_applied[1] = np.random.uniform(-10, 10)
         else:
             self.data.qfrc_applied[1] = 0.0
 
@@ -53,10 +49,9 @@ class StreetBikeEnv(gym.Env):
         roll_angle = obs[0]
         vel_y = obs[4]
         
-        # Recompensa: manter-se em pé (roll ~ 0), avançar (vel_y > 0), penalizar esforço
-        reward = -2.0 * (roll_angle ** 2) + 0.5 * vel_y - 0.01 * (steer_act ** 2 + drive_act ** 2)
+        # STRONGER incentive for forward velocity to prevent "balancing in place"
+        reward = -2.0 * (roll_angle ** 2) + 2.0 * vel_y - 0.01 * (steer_act ** 2 + drive_act ** 2)
         
-        # Condição de falha: Cair (inclinação > ~45 graus)
         terminated = abs(roll_angle) > 0.8 
         truncated = self.current_step >= self.max_steps
         

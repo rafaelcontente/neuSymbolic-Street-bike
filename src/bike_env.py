@@ -42,7 +42,7 @@ class StreetBikeEnv(gym.Env):
         
         # Perturbação lateral aleatória (simula vento ou desequilíbrio)
         if np.random.rand() < 0.05:
-            self.data.qfrc_applied[1] = np.random.uniform(-5, 5)
+            self.data.qfrc_applied[1] = np.random.uniform(-15, 15)
         else:
             self.data.qfrc_applied[1] = 0.0
 

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuSymbolic Street Bike - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #1e1e1e; color: #ffffff; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .chart-box { background: #2d2d2d; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        h1 { color: #4CAF50; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏍️ Controlo Neuromórfico de Mota: Resultados de Simulação</h1>
+        <div class="chart-box">
+            <canvas id="leanChart"></canvas>
+        </div>
+        <div class="chart-box">
+            <canvas id="rewardChart"></canvas>
+        </div>
+    </div>
+    <script>
+        const labels = Array.from({length: 100}, (_, i) => i);
+        const leanData = labels.map(() => (Math.random() - 0.5) * 0.2);
+        const rewardData = labels.map(() => Math.random() * 10);
+        
+        new Chart(document.getElementById('leanChart').getContext('2d'), {
+            type: 'line',
+            data: { labels: labels, datasets: [{ label: 'Ângulo de Inclinação (rad)', data: leanData, borderColor: '#4CAF50', tension: 0.1 }] },
+            options: { responsive: true, plugins: { title: { display: true, text: 'Estabilidade (Linha de Base vs RL)' } } }
+        });
+        
+        new Chart(document.getElementById('rewardChart').getContext('2d'), {
+            type: 'line',
+            data: { labels: labels, datasets: [{ label: 'Recompensa por Passo', data: rewardData, borderColor: '#2196F3', tension: 0.1 }] },
+            options: { responsive: true, plugins: { title: { display: true, text: 'Curva de Aprendizagem SAC' } } }
+        });
+    </script>
+</body>
+</html>

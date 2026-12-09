@@ -1,0 +1,118 @@
+<!DOCTYPE html><html lang="pt-PT"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NeuroMoto – Calculadora de Cenários</title>
+<meta name="claude:search" content="Calculadora interativa de cenários para um motociclo autónomo simulado: sliders para massa, gravidade, aderência, vento, obstáculos, tráfego e erro de modelo; executa Monte Carlo com sementes aleatórias, mostra taxa de sucesso com intervalo de confiança, causas de falha, percursos e varrimentos de sensibilidade.">
+<style>:root{--bg:#0b0f1a;--pn:#121a2b;--ln:#26324f;--tx:#e8ecf6;--mu:#8b97b3;--ok:#3ddc84;--bad:#ff5d5d;--ac:#ff9a1f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.45}
+main{max-width:1100px;margin:0 auto;padding:18px 14px 60px}h1{font-weight:300;margin:.1em 0}h3{font-size:12px;color:var(--ac);text-transform:uppercase;letter-spacing:1px;margin:14px 0 4px}h4{font-size:12px;color:var(--mu);margin:14px 0 4px}
+.g{display:grid;grid-template-columns:330px 1fr;gap:14px}@media(max-width:820px){.g{grid-template-columns:1fr}}.pn{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:14px;margin-bottom:14px;overflow-x:auto}
+label{display:grid;grid-template-columns:1fr auto;font-size:12px;gap:0 8px;margin:6px 0}label input{grid-column:1/3}label b{color:var(--ac);font-weight:600}input[type=range]{width:100%;accent-color:#ff9a1f}
+button,select{background:#1b2540;color:var(--tx);border:1px solid #33416a;border-radius:6px;padding:7px 11px;font-size:12px;cursor:pointer;margin:2px 0}button:disabled{opacity:.5}#go{background:#c9660a;border-color:#ff9a1f;font-size:14px;padding:10px 16px}
+.big{font-size:44px;font-weight:200}small,.n{color:var(--mu);font-size:12px}.ok{color:var(--ok)}.bad{color:var(--bad)}code{color:var(--ac)}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}td{padding:5px 6px;border-bottom:1px solid var(--ln)}
+.bar{display:block;height:5px;background:#202a45;border-radius:3px;margin:3px 0 6px}.bar i{display:block;height:100%;background:var(--ac);border-radius:3px}canvas{width:100%;height:190px;display:block;border-radius:6px}
+.nav{position:fixed;top:12px;right:14px;z-index:10;display:flex;gap:6px}.nav a{background:var(--pn);border:1px solid var(--ln);color:var(--tx);text-decoration:none;padding:6px 12px;border-radius:6px;font-size:12px}.nav a:hover{background:#1b2540}</style></head><body>
+<div class="nav"><a href="index.html">🏍️ Piloto Automático</a><a href="scenarios.html" style="background:#c9660a;border-color:#ff9a1f">📊 Calculadora</a></div>
+<main>
+<h1>NeuroMoto — Calculadora de Cenários</h1><p class="n">Define o cenário com os sliders e corre percursos aleatórios com o núcleo físico real do simulador. Com <b>sementes aleatórias</b> cada corrida dá um resultado diferente; os intervalos de confiança dizem quanto confiar neles.</p>
+<div class="g"><div><div class="pn"><b>Cenários prontos</b><div id="pre"></div></div><div class="pn" id="ctl"></div></div>
+<div><div class="pn"><label style="grid-template-columns:auto 1fr;gap:8px;align-items:center"><span>Sistema</span><select id="md"><option value="n">NeuroMoto (escudo ON)</option><option value="x">NeuroMoto (escudo OFF)</option><option value="c">Mota atual (humano + ACC/ABS)</option></select></label>
+<label><span>Percursos por corrida</span><b id="nv">40</b><input type="range" id="nn" min="10" max="200" step="10" value="40"></label><label style="grid-template-columns:auto 1fr;gap:8px;align-items:center"><span>Sementes</span><select id="sd"><option value="r">Aleatórias</option><option value="f">Fixas (1001+, reproduzível)</option></select></label>
+<button id="go">▶ Simular cenário</button> <span class="n" id="st"></span></div>
+<div class="pn" id="res"><p class="n">Escolhe um cenário e carrega em Simular.</p></div>
+<div class="pn"><div id="trh" class="n">Percurso</div><canvas id="trc"></canvas></div>
+<div class="pn"><b>Sensibilidade:</b> varrer <select id="sp"></select> <button id="sb">Varrer</button><div id="swh" class="n" style="margin:6px 0"></div><canvas id="swc"></canvas></div>
+<p class="n">Limites: modelo simplificado sem validação com dados reais; os controladores usam os parâmetros reais, exceto onde ativas o erro de estimação. Ver a página de validação.</p></div></div></main>
+<script>
+let G=9.81,MB=210,MR=80,MT,H,B=1.45,I0=35,KE,KD,KEc,KDc,MU0=.9,TAU=.04,NZ=1,GA=1,LIM=25,HB=.55,HR=1,ME=1,HE=1,DC=1,DH=1,DO=1,DP=1,DV=1,BT=.15,CI=.25;const DS=2,N=2500,$=i=>document.getElementById(i);
+function setP(){MT=MB+MR;H=(MB*HB+MR*HR)/MT;KE=MT*G*H/(MT*H*H+I0);KD=v=>MT*H*v*v/B/(MT*H*H+I0);const Mc=MT*ME,Hc=H*HE;KEc=Mc*G*Hc/(Mc*Hc*Hc+I0);KDc=v=>Mc*Hc*v*v/B/(Mc*Hc*Hc+I0)}setP();
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let seed=7;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+const th=s=>.55*Math.sin(s/260)+.25*Math.sin(s/90+1), kap=s=>.55/260*Math.cos(s/260)+.25/90*Math.cos(s/90+1);
+const RX=new Float32Array(N+2),RY=new Float32Array(N+2);
+for(let i=0;i<=N;i++){const t=th(i*DS);RX[i+1]=RX[i]+Math.cos(t)*DS;RY[i+1]=RY[i]+Math.sin(t)*DS}
+function world(s,d){s=clamp(s,0,N*DS-1);const i=Math.floor(s/DS),f=s/DS-i,t=th(s);
+ return[RX[i]+(RX[i+1]-RX[i])*f-Math.sin(t)*d,RY[i]+(RY[i+1]-RY[i])*f+Math.cos(t)*d]}
+const T3=(x,y)=>[-y,-x];
+const OBS=[];
+let CS=1,cseed=1;const cr=()=>(cseed=(cseed*1664525+1013904223)>>>0)/4294967296,rr=(a,b)=>a+cr()*(b-a);
+function build(sd){OBS.length=0;CS=cseed=sd;
+ const spawn=(a,b,f)=>{for(let s=rr(a,a+150);s<4800;s+=rr(a,b))f(s)};
+ DC&&spawn(250/DC,600/DC,s=>{const l=cr()<.25?1.75:-1.75;OBS.push({cone:1,s,d:l+rr(-.6,.6),v:0})});
+ DH&&spawn(180/DH,520/DH,s=>{const l=cr()<.7?-1.75:1.75;OBS.push({cone:1,k:1,s,d:l+rr(-1.5,1.5),hw:rr(.22,.5),hl:rr(.3,.6),v:0})});
+ DO&&spawn(700/DO,1800/DO,s=>{OBS.push({cone:1,k:2,s,d:rr(-3,3),hw:rr(.7,1.3),hl:rr(3,7),v:0})});
+ DP&&spawn(500/DP,1200/DP,s=>{OBS.push({cone:1,k:3,s,d:rr(-3,3),hw:rr(1,1.7),hl:rr(5,12),v:0})});
+ DV&&spawn(120/DV,300/DV,s=>{const L=cr()<.5,o={cone:0,s,d:L?1.75:-1.75,v:L?rr(15,23):rr(11,17)};o.v0=o.v;o.d0=o.d;o.bf=cr()<BT;o.ci=L&&cr()<CI;OBS.push(o)});
+ OBS.sort((p,q)=>p.s-q.s);
+}
+let S,SHON=1,gust={t0:-9,dur:.6,amp:0},nextG=5;const CR=[0,0];
+const reset=keep=>{if(!keep)build(Math.random()*1e9|0);S={s:0,d:-1.75,psi:0,phi:0,phid:0,del:0,v:6,t:0,sh:0,inter:0,crash:0,ct:0,dref:-1.75,ttc:99,mode:'Cruzeiro',cs:0,cr:0,mu:.9,nh:0,gu:0,ax:0,jolt:0,dl:-1.75,lane:-1.75,lt:0,ot:0,mt:[99,0,0,0],conv:(S&&S.conv)|0};OBS.forEach(o=>{if(!o.cone)o.s=o.s0??(o.s0=o.s);else o.s0=o.s});OBS.forEach(o=>o.s=o.s0);nextG=5;gust.amp=0;seed=CS;OBS.forEach(o=>{o.hit=0;if(!o.cone){o.v=o.v0;o.d=o.d0;o.td=undefined;o.bt=0}})};
+function step(dt){const v=S.v,k=kap(S.s);S.t+=dt;
+ let km=0;for(let a=0;a<=60;a+=15)km=Math.max(km,Math.abs(kap(S.s+a)));
+ let vd=Math.min(LIM,Math.sqrt(4/(km+1e-4))),ttc=99;S.dl+=clamp(S.lane-S.dl,-1.1*dt,1.1*dt);let dref=S.dl,mu=MU0,pl=0;const cv_=S.conv,far=cv_?16+v*.8:Math.max(45,v*2.4);
+ for(const o of OBS)if(!o.cone){if(o.bf&&!o.bt&&o.s>S.s&&o.s-S.s<55&&Math.abs(o.d-S.d)<1.8)o.bt=1;if(o.bt==1){o.v=Math.max(5.5,o.v-8*dt);if(o.v<=5.6){o.bt=2;o.b2=S.t}continue}if(o.bt==2){if(S.t-o.b2>2.5)o.bt=3;else continue}
+  if(o.ci&&o.td===undefined&&o.s-S.s>12&&o.s-S.s<40&&Math.abs(S.d+1.75)<1.5)o.td=-1.75;if(o.td!==undefined)o.d+=clamp(o.td-o.d,-1.6*dt,1.6*dt);let l2=null;for(const q of OBS)if(!q.cone&&q!==o&&Math.abs(q.d-o.d)<1&&q.s>o.s&&(!l2||q.s<l2.s))l2=q;
+  let g=l2?l2.s-o.s:99,lv=l2?l2.v:99;const bg=S.s-o.s;if(Math.abs(S.d-o.d)<1.3&&bg>0&&g>bg){g=bg;lv=S.v}
+  let tv=o.v0;const sf=4+1.2*o.v;if(g<sf+25)tv=Math.min(tv,lv+(g-sf)*.35);o.v=Math.max(0,o.v+clamp(tv-o.v,-5*dt,2*dt))}
+ S.mode='Cruzeiro';if(vd<LIM-.5)S.mode='Curva – a reduzir';
+ for(const o of OBS){if(!o.cone)o.s+=o.v*dt;const ds=o.s-S.s;
+  if(o.cone&&ds>-6&&ds<far&&(Math.abs(o.d-S.dl)<1.5||Math.abs(o.d-S.lane)<1.5)){const w=ds>far-30?(far-ds)/30:1,e=.5-.5*Math.cos(Math.PI*clamp(w,0,1));const wd=o.k?o.hw+.5:1.3;let tg=o.d-wd;if(o.d>=0?o.d+wd<=3.2:tg<-3.05)tg=o.d+wd;if(!pl&&e>.01){pl=1;dref=S.dl+(tg-S.dl)*e;if(e>.1)S.mode='A desviar obstáculo'}}
+  if(Math.abs(ds)<1.6&&Math.abs(o.d-S.d)<(o.cone?.45:1.2)&&!o.k&&!S.crash){CR[S.conv]++;S.crash=1;S.ct=0;S.why=o.cone?'cone':'veículo'}
+  if(o.k){if(Math.abs(ds)<o.hl&&Math.abs(o.d-S.d)<o.hw){if(o.k==1){if(!o.hit){o.hit=1;S.phid+=(rnd()-.5)*(1.2+v*.08);S.v*=.97;S.jolt=1;S.nh++}}else mu=Math.min(mu,(o.k==2?.22:.5)*MU0/.9)}if(!cv_&&o.k>1&&ds>0&&ds<110&&Math.abs(o.d-S.dl)<o.hw+.9)vd=Math.min(vd,o.k==2?8:11)}
+  if(ds>0&&ds<45&&!o.k&&Math.abs(o.d-S.d)<(o.cone?.9:1.3)&&(!o.cone||cv_||Math.abs(o.d-dref)<.5)){const cl=v-(o.v||0);if(cl>.1)ttc=Math.min(ttc,ds/cl)}}
+ S.dref=dref;S.ttc=ttc;
+ const vf=vd,clr=(L,b,a)=>!OBS.some(o=>Math.abs(o.d-L)<1.8&&(o.cone?o.s>S.s&&o.s-S.s<b:o.s-S.s>-a&&o.s-S.s<b));
+ let ld=null;for(const o of OBS)if(!o.cone&&Math.abs(o.d-S.dl)<1.8&&o.s>S.s&&(!ld||o.s<ld.s))ld=o;
+ if(ld&&ld.s-S.s<90)vd=Math.min(vd,ld.v+.4*(ld.s-S.s-5-1.5*v));
+ if(!cv_&&S.t>S.lt){if(S.lane<0&&ld&&ld.s-S.s<60&&ld.v<vf-2.5&&clr(1.75,50+v*2.5,18)){S.lane=1.75;S.lt=S.t+4;S.ot++}else if(S.lane>0&&clr(-1.75,60+v*2.5,14)){S.lane=-1.75;S.lt=S.t+4}}
+ if(Math.abs(S.dl-S.lane)>.1)S.mode=S.lane>0?'Ultrapassagem →':'Regresso à faixa';
+ const pp=S.phi+S.phid*.25,risk=Math.abs(S.phi)>.6||Math.abs(pp)>.72||ttc<1.4||Math.abs(S.d-dref)>1.8;
+ const was=S.sh;S.sh=SHON&&risk&&!cv_?1:0;if(S.sh&&!was)S.inter++;if(S.sh)S.mode='ESCUDO ATIVO';
+ const e=S.d-dref,psiD=clamp(-.05*e,-.3,.3),yaw=k*v+2.5*(psiD-S.psi);
+ let pD=clamp(Math.atan(v*yaw/G),-.55,.55);if(S.sh)pD=clamp(pD,-.35,.35);
+ const Kp=S.sh?48:30,Kd=S.sh?13:9,Kv=KDc(Math.max(v,4));
+ const dc=clamp((KEc*S.phi+Kp*(S.phi-pD)+Kd*S.phid)/Kv,-.5,.5);S.del+=(dc-S.del)*(1-Math.exp(-dt/TAU));
+ if(S.t>nextG){gust={t0:S.t,dur:.6,amp:(rnd()<.5?-1:1)*(2.5+rnd()*3)*GA};nextG=S.t+6+rnd()*6}
+ const gt=S.t-gust.t0,gq=gt>=0&&gt<=gust.dur?gust.amp*Math.sin(Math.PI*gt/gust.dur):0;
+ const al=Math.abs(G*Math.tan(S.phi)),slip=al>mu*G;S.phid+=(KE*S.phi-KD(v)*clamp(mu/MU0,.2,1)*S.del+gq+(rnd()-.5)*(cv_?.9:.3)*NZ+(slip?Math.sign(S.phi)*5:0))*dt;S.phi+=S.phid*dt;
+ const yr=G*Math.tan(S.phi)/Math.max(v,3)*(slip?mu*G/al:1),sd=v*Math.cos(S.psi)/(1-k*S.d);
+ S.psi+=(yr-k*sd)*dt;S.d+=v*Math.sin(S.psi)*dt;S.s+=sd*dt;
+ let a=clamp(1.1*(vd-v),-4.5,2.2);if((S.sh&&ttc<1.4)||(cv_&&ttc<1))a=-7;a=Math.max(a,-Math.sqrt(Math.max(0,(mu*G)**2-al*al)));if(a<0)a-=(.36*v*v+.015*MT*G)/MT*.5;S.v=Math.max(5,v+a*dt);S.ax=a;S.mu=mu;S.gu=Math.hypot(al,a)/(mu*G);S.cs=S.del;S.cr=pD;
+ S.mt[0]=Math.min(S.mt[0],ttc);S.mt[1]+=(S.d-dref)**2;S.mt[2]++;S.mt[3]=Math.max(S.mt[3],Math.abs(S.phid));
+ if(Math.abs(S.phi)>1.05||Math.abs(S.d)>5){if(!S.crash){CR[S.conv]++;S.why=Math.abs(S.d)>5?'saída de estrada':(S.mu<.6?'derrapagem (óleo/poça)':'perda de equilíbrio')}S.crash=1;S.ct=0}
+ if(S.s>4850)S.done=1}
+const Q=[['Mota e piloto',[['MB','Massa da mota','kg',120,400,5,210],['MR','Massa do piloto','kg',45,150,5,80],['HB','Altura do CG da mota','m',.35,.8,.01,.55],['G','Gravidade','m/s²',1.6,24.8,.1,9.81]]],
+['Ambiente',[['MU0','Aderência seca μ','',.2,1.1,.05,.9],['GA','Rajadas de vento','×',0,10,.5,1],['LIM','Limite de velocidade','km/h',30,130,5,90]]],
+['Obstáculos (densidade)',[['DC','Cones','×',0,4,.25,1],['DH','Buracos','×',0,4,.25,1],['DO','Óleo','×',0,4,.25,1],['DP','Poças','×',0,4,.25,1]]],
+['Tráfego',[['DV','Veículos','×',0,3,.25,1],['BT','Travagens bruscas','%',0,80,5,15],['CI','Cortes de faixa','%',0,80,5,25]]],
+['Sistema e erro de modelo',[['TAU','Atraso do atuador','s',.01,.5,.01,.04],['NZ','Ruído','×',0,15,.5,1],['ME','Erro da massa estimada','×',.5,1.5,.05,1],['HE','Erro do CG estimado','×',.7,1.3,.05,1]]]];
+const R={},DEFS={};Q.forEach(g=>g[1].forEach(r=>{R[r[0]]=r;DEFS[r[0]]=r[6]}));
+const PRE={'Nominal':{},'Chuva':{MU0:.55,DP:3,DO:1.5},'Estrada degradada':{DH:4,DC:2},'Trânsito caótico':{DV:2.5,BT:50,CI:60},'Mota touring pesada':{MB:340,MR:100,HB:.62},'Scooter leve':{MB:130,MR:70,HB:.5,LIM:60},'Vento forte':{GA:6,NZ:3},'Controlador mal calibrado':{ME:.7,HE:1.2},'Lua (g=1,62)':{G:1.62}};
+const cur={...DEFS,mode:'n',N:40,seed:'r'},tick=()=>new Promise(r=>setTimeout(r,0)),pc=x=>(x*100).toFixed(0)+'%';let prev=null,last=null;
+function apply(p){MB=p.MB;MR=p.MR;HB=p.HB;G=p.G;MU0=p.MU0;TAU=p.TAU;LIM=p.LIM/3.6;GA=p.GA;NZ=p.NZ;ME=p.ME;HE=p.HE;DC=p.DC;DH=p.DH;DO=p.DO;DP=p.DP;DV=p.DV;BT=p.BT/100;CI=p.CI/100;SHON=p.mode=='n'?1:0;setP()}
+function sim(seed,p,tr){apply(p);build(seed);reset(1);S.conv=p.mode=='c'?1:0;const T=[];let n=0;while(!S.crash&&!S.done&&S.t<900){step(1/120);if(tr&&n++%30==0)T.push([S.s,S.v*3.6,S.phi*57.3,S.mu]);}
+ return{seed,ok:!!S.done,why:S.crash?S.why||'?':(S.done?'':'tempo'),s:S.s,ttc:S.mt[0],inter:S.inter,ot:S.ot,rms:Math.sqrt(S.mt[1]/Math.max(1,S.mt[2]))*100,nh:S.nh,T}}
+function wilson(k,n){if(!n)return[0,0];const z=1.96,p=k/n,d=1+z*z/n,c=(p+z*z/2/n)/d,h=z*Math.sqrt(p*(1-p)/n+z*z/4/n/n)/d;return[Math.max(0,c-h),Math.min(1,c+h)]}
+const $$=(id,h)=>$(id).innerHTML=h,bar=(p,c)=>'<span class="bar"><i style="width:'+(p*100)+'%;'+(c?'background:'+c:'')+'"></i></span>';
+function chart(id,ser,xl,yl,pts){const c=$(id),x=c.getContext&&c.getContext('2d');if(!x)return;const w=c.width=c.clientWidth*2,h=c.height=c.clientHeight*2;x.scale(2,2);const W=w/2,H2=h/2,m=34;x.fillStyle='#0a0e18';x.fillRect(0,0,W,H2);x.strokeStyle='#26324f';x.fillStyle='#8b97b3';x.font='10px sans-serif';
+ for(let i=0;i<=4;i++){const y=H2-m*.6-(H2-m)*i/4;x.beginPath();x.moveTo(m,y);x.lineTo(W-6,y);x.stroke();x.fillText(yl(i/4),2,y+3)}
+ pts.forEach((p,i)=>{if(i%Math.ceil(pts.length/6)==0)x.fillText(xl(p),m+(W-m-6)*i/Math.max(1,pts.length-1)-8,H2-6)});
+ ser.forEach(s=>{x.strokeStyle=s.c;x.fillStyle=s.c;x.lineWidth=1.6;x.beginPath();s.v.forEach((v,i)=>{const X=m+(W-m-6)*i/Math.max(1,s.v.length-1),Y=H2-m*.6-(H2-m)*v;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();if(s.pt)s.v.forEach((v,i)=>x.fillRect(m+(W-m-6)*i/Math.max(1,s.v.length-1)-2,H2-m*.6-(H2-m)*v-2,4,4))})}
+function trace(r){$$('trh','Percurso da semente <code>'+r.seed+'</code> — '+(r.ok?'<b class="ok">concluído</b>':'<b class="bad">falhou: '+r.why+' aos '+r.s.toFixed(0)+' m</b>')+' <span class="n">(laranja: velocidade; azul: inclinação; sombra vermelha: superfície escorregadia)</span>');const T=r.T,sm=Math.max(30,...T.map(t=>t[1])),lm=Math.max(20,...T.map(t=>Math.abs(t[2])));
+ chart('trc',[{c:'#ff9a1f',v:T.map(t=>t[1]/sm)},{c:'#5aa9ff',v:T.map(t=>.5+t[2]/lm/2)}],p=>p[0].toFixed(0)+'m',y=>(y*sm).toFixed(0),T)}
+async function runCalc(){const b=$('go');b.disabled=true;const N=cur.N,seeds=Array.from({length:N},(_,i)=>cur.seed=='r'?Math.random()*1e9|0:1001+i),rs=[];
+ for(let i=0;i<N;i++){rs.push(sim(seeds[i],cur,i==0));if(i%2){$('st').textContent='A simular '+(i+1)+'/'+N+'…';await tick()}}
+ const k=rs.filter(r=>r.ok).length,ci=wilson(k,N),w={};rs.forEach(r=>{if(!r.ok)w[r.why]=(w[r.why]||0)+1});const m=f=>rs.reduce((a,r)=>a+f(r),0)/N,ttc=rs.map(r=>Math.min(r.ttc,60)).sort((a,b)=>a-b)[N>>1];
+ const res={p:k/N,k,N,ci,dist:m(r=>r.s),inter:m(r=>r.inter),ot:m(r=>r.ot),rms:m(r=>r.rms),nh:m(r=>r.nh),ttc};last=rs;const d=prev?(res.p-prev.p)*100:null;
+ $$('res','<div class="big">'+pc(res.p)+'<small> concluíram os 4,8 km ('+k+'/'+N+')</small></div>'+bar(res.p,res.p<.5?'#ff5d5d':'')+'<p class="n">IC 95% (Wilson): '+pc(ci[0])+'–'+pc(ci[1])+(d!==null?' · vs. corrida anterior: <b class="'+(d>=0?'ok':'bad')+'">'+(d>=0?'+':'')+d.toFixed(0)+' p.p.</b>':'')+(cur.seed=='r'?' · sementes aleatórias: o resultado varia entre corridas':' · sementes fixas 1001+')+'</p>'+
+ '<table><tr><td>Distância média</td><td>'+res.dist.toFixed(0)+' m</td><td>Intervenções do escudo</td><td>'+res.inter.toFixed(1)+'</td></tr><tr><td>Ultrapassagens</td><td>'+res.ot.toFixed(1)+'</td><td>Erro lateral médio</td><td>'+res.rms.toFixed(0)+' cm</td></tr><tr><td>TTC mínimo (mediana)</td><td>'+(ttc>=60?'—':ttc.toFixed(1)+' s')+'</td><td>Buracos atingidos</td><td>'+res.nh.toFixed(1)+'</td></tr></table><h4>Causas de falha</h4>'+(Object.entries(w).sort((a,b)=>b[1]-a[1]).map(e=>'<div>'+e[0]+' — '+e[1]+' ('+pc(e[1]/N)+')'+bar(e[1]/N,'#ff5d5d')+'</div>').join('')||'<p class="n">Nenhuma.</p>')+
+ '<h4>Rever um percurso</h4>'+(rs.filter(r=>!r.ok).slice(0,3).map(r=>'<button data-s="'+r.seed+'">❌ '+r.seed+'</button>').join(' ')+' <button data-s="'+rs[0].seed+'">▶ '+rs[0].seed+'</button>'));
+ prev=res;trace(rs[0]);document.querySelectorAll('#res button').forEach(x=>x.onclick=()=>trace(sim(+x.dataset.s,cur,1)));$('st').textContent='';b.disabled=false}
+async function sweep(){const id=$('sp').value,r=R[id],M=Math.max(12,Math.min(30,cur.N>>1)),vals=Array.from({length:9},(_,i)=>+(r[3]+(r[4]-r[3])*i/8).toFixed(3)),P=[],lo=[],hi=[];$('sb').disabled=true;
+ for(let j=0;j<9;j++){let k=0;for(let i=0;i<M;i++){if(sim(cur.seed=='r'?Math.random()*1e9|0:1001+i,{...cur,[id]:vals[j]}).ok)k++;if(i%3==2){$('st').textContent='Varrimento '+(j+1)+'/9…';await tick()}}const ci=wilson(k/M);P.push(k/M);lo.push(ci[0]);hi.push(ci[1])}
+ $$('swh',r[1]+' (de '+r[3]+' a '+r[4]+' '+r[2]+'; '+M+' percursos por ponto; marca o valor atual: '+cur[id]+') <span class="n">— linha cheia: sucesso; tracejado: IC 95%</span>');chart('swc',[{c:'#555f7d',v:lo},{c:'#555f7d',v:hi},{c:'#ff9a1f',v:P,pt:1}],p=>p,y=>pc(y),vals);$('st').textContent='';$('sb').disabled=false}
+Q.forEach(g=>{let h='<h3>'+g[0]+'</h3>';g[1].forEach(r=>h+='<label><span>'+r[1]+'</span><b id="v_'+r[0]+'"></b><input type="range" id="s_'+r[0]+'" min="'+r[3]+'" max="'+r[4]+'" step="'+r[5]+'"></label>');$('ctl').insertAdjacentHTML('beforeend',h)});
+function setV(id,v){cur[id]=+v;$('s_'+id).value=v;$('v_'+id).textContent=(+v)+' '+R[id][2]}
+Object.keys(R).forEach(id=>{setV(id,DEFS[id]);$('s_'+id).oninput=e=>setV(id,e.target.value)});
+$('pre').innerHTML=Object.keys(PRE).map(n=>'<button>'+n+'</button>').join(' ');document.querySelectorAll('#pre button').forEach(b=>b.onclick=()=>{const o={...DEFS,...PRE[b.textContent]};Object.keys(R).forEach(id=>setV(id,o[id]))});
+$('sp').innerHTML=Object.keys(R).map(id=>'<option value="'+id+'">'+R[id][1]+'</option>').join('');
+$('md').onchange=e=>cur.mode=e.target.value;$('nn').oninput=e=>{cur.N=+e.target.value;$('nv').textContent=cur.N};$('sd').onchange=e=>cur.seed=e.target.value;$('go').onclick=runCalc;$('sb').onclick=sweep;
+</script></body></html>

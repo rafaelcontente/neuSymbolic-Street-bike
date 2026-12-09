@@ -19,10 +19,11 @@ class StreetBikeEnv(gym.Env):
         mujoco.mj_resetData(self.model, self.data)
         self.current_step = 0
         
-        # free joint qpos: [x, y, z, qx, qy, qz, qw]
-        self.data.qpos[0:7] = [0.0, 0.0, 0.6, 0.0, 0.0, 0.0, 1.0]
+        # free joint qpos: [x, y, z, qw, qx, qy, qz]  <-- w PRIMEIRO
+        # qw=1, resto 0  →  identidade (mota virada para +y, upright)
+        self.data.qpos[0:7] = [0.0, 0.0, 0.6, 1.0, 0.0, 0.0, 0.0]
         
-        # Começar a 5.0 m/s no eixo Y
+        # free joint qvel: [vx, vy, vz, wx, wy, wz]
         self.data.qvel[0:6] = [0.0, 5.0, 0.0, 0.0, 0.0, 0.0]
         
         # Domain Randomization
@@ -32,25 +33,31 @@ class StreetBikeEnv(gym.Env):
         return self._get_obs(), {}
 
     def _get_obs(self):
-        # Extrair roll do quatérnio
-        qx, qy, qz, qw = self.data.qpos[3], self.data.qpos[4], self.data.qpos[5], self.data.qpos[6]
-        roll_angle = np.arctan2(2.0 * (qw * qx + qy * qz), 1.0 - 2.0 * (qx * qx + qy * qy))
+        # MuJoCo: qpos[3:7] = (qw, qx, qy, qz)
+        qw = self.data.qpos[3]
+        qx = self.data.qpos[4]
+        qy = self.data.qpos[5]
+        qz = self.data.qpos[6]
         
-        roll_rate = self.data.qvel[3]   # wx
-        steer_angle = self.data.qpos[7] # joint steer (8º elemento)
-        steer_rate = self.data.qvel[6]  # steer rate
-        vel_y = self.data.qvel[1]       # vy
+        # Roll (rotação em torno do eixo X do mundo) a partir do quaternião
+        roll_angle = np.arctan2(2.0 * (qw * qx + qy * qz),
+                                1.0 - 2.0 * (qx * qx + qy * qy))
+        
+        roll_rate  = self.data.qvel[3]   # wx
+        steer_angle = self.data.qpos[7]  # joint steer
+        steer_rate  = self.data.qvel[6]
+        vel_y       = self.data.qvel[1]  # vy
         
         return np.array([roll_angle, roll_rate, steer_angle, steer_rate, vel_y], dtype=np.float32)
 
     def step(self, action):
-        steer_act = action[0] * 15.0  # torque de direção (Nm)
-        drive_act = action[1] * 500.0 # força no eixo Y
+        steer_act = action[0] * 15.0
+        drive_act = action[1] * 500.0
         
         self.data.ctrl[0] = steer_act
         self.data.ctrl[1] = drive_act
         
-        # Perturbação lateral
+        # Perturbação lateral: torque em torno do eixo X (wx, índice 3)
         if np.random.rand() < 0.05:
             self.data.qfrc_applied[3] = np.random.uniform(-50, 50)
         else:
@@ -66,7 +73,6 @@ class StreetBikeEnv(gym.Env):
         target_vel = 5.0
         vel_error = target_vel - vel_y
         
-        # Recompensa LQR
         reward = -1.0 * (vel_error ** 2) - 5.0 * (roll_angle ** 2) - 0.001 * (steer_act ** 2 + drive_act ** 2)
         
         terminated = abs(roll_angle) > 0.8 or self.data.qpos[2] < 0.2

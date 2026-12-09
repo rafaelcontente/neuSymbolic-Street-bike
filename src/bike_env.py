@@ -31,13 +31,13 @@ class StreetBikeEnv(gym.Env):
         self.current_step = 0
 
     def reset(self, seed=None, options=None):
-        # super().reset(seed=seed) initializes self.np_random automatically
         super().reset(seed=seed)
         mujoco.mj_resetData(self.model, self.data)
         self.current_step = 0
 
         # MuJoCo free joint: [x, y, z, qw, qx, qy, qz] (scalar-first)
-        self.data.qpos[self.IDX_ROOT_QPOS] = [0.0, 0.0, 0.6, 1.0, 0.0, 0.0, 0.0]
+        # Chassis agora a Z=0.9 (para rodas com raio 0.3 tocarem o chão)
+        self.data.qpos[self.IDX_ROOT_QPOS] = [0.0, 0.0, 0.9, 1.0, 0.0, 0.0, 0.0]
         self.data.qvel[self.IDX_ROOT_QVEL] = [0.0, 5.0, 0.0, 0.0, 0.0, 0.0]
 
         # Domain Randomization (REPRODUCIBLE via self.np_random)
@@ -95,7 +95,8 @@ class StreetBikeEnv(gym.Env):
             - 0.001 * (steer_act ** 2 + drive_act ** 2)
         )
 
-        terminated = abs(roll_angle) > 0.8 or self.data.qpos[2] < 0.2
+        # Terminação: roll > ~45° OU chassis desce abaixo de Z=0.5 (queda real)
+        terminated = abs(roll_angle) > 0.8 or self.data.qpos[2] < 0.5
         truncated = self.current_step >= self.max_steps
 
         return obs, reward, terminated, truncated, {}

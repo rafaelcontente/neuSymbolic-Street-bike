@@ -7,25 +7,25 @@
     <worldbody>
         <geom name="floor" type="plane" size="100 100 0.1" rgba="0.2 0.2 0.2 1"/>
         
-        <!-- Chassis com 6-DOF -->
-        <body name="chassis" pos="0 0 0.6">
+        <!-- Chassis subido para Z=0.9 para acomodar o raio das rodas (0.3) -->
+        <body name="chassis" pos="0 0 0.9">
             <joint name="root" type="free"/>
             <geom name="chassis_geom" type="box" size="0.2 0.5 0.3" rgba="0.8 0.2 0.2 1"/>
             
-            <!-- Roda traseira -->
-            <body name="rear_wheel" pos="0 -0.6 -0.3">
+            <!-- Roda traseira: Z relativo -0.6 → absoluto 0.3 (toca o chão) -->
+            <body name="rear_wheel" pos="0 -0.6 -0.6">
                 <joint name="rear_spin" type="hinge" axis="1 0 0" damping="0.05"/>
                 <geom name="rear_wheel_geom" type="cylinder" size="0.3 0.1" euler="0 90 0" rgba="0.1 0.1 0.1 1" friction="2.0 0.5 0.1"/>
             </body>
             
-            <!-- Garfo da frente com caster angle de ~25° -->
-            <body name="front_fork" pos="0 0.6 -0.3" euler="25 0 0">
-                <!-- Eixo de steering com componente X para contra-direção -->
+            <!-- Garfo da frente com caster angle de 25° -->
+            <body name="front_fork" pos="0 0.6 -0.6" euler="25 0 0">
                 <joint name="steer" type="hinge" axis="0.15 0 0.988" range="-0.5 0.5" damping="0.8" stiffness="2.0"/>
                 <geom name="fork_geom" type="capsule" size="0.05" fromto="0 0 0 0 0.25 -0.45"/>
                 
-                <!-- Roda da frente com trail -->
-                <body name="front_wheel" pos="0 0.25 -0.45">
+                <!-- Roda da frente: posição recalculada para ficar a Z=0.3 absoluto após rotação de 25° -->
+                <!-- y=0.466, z=-0.217 compensa a rotação e mantém o trail físico -->
+                <body name="front_wheel" pos="0 0.466 -0.217">
                     <joint name="front_spin" type="hinge" axis="1 0 0" damping="0.05"/>
                     <geom name="front_wheel_geom" type="cylinder" size="0.3 0.1" euler="0 90 0" rgba="0.1 0.1 0.1 1" friction="2.0 0.5 0.1"/>
                 </body>

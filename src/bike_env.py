@@ -19,8 +19,8 @@ class StreetBikeEnv(gym.Env):
         mujoco.mj_resetData(self.model, self.data)
         self.current_step = 0
         
-        # free joint qpos: [x, y, z, qw, qx, qy, qz]  <-- w PRIMEIRO
-        # qw=1, resto 0  →  identidade (mota virada para +y, upright)
+        # MuJoCo free joint qpos: [x, y, z, qw, qx, qy, qz]  (w PRIMEIRO)
+        # qw=1 → identidade (mota upright, virada para +y)
         self.data.qpos[0:7] = [0.0, 0.0, 0.6, 1.0, 0.0, 0.0, 0.0]
         
         # free joint qvel: [vx, vy, vz, wx, wy, wz]
@@ -33,20 +33,27 @@ class StreetBikeEnv(gym.Env):
         return self._get_obs(), {}
 
     def _get_obs(self):
-        # MuJoCo: qpos[3:7] = (qw, qx, qy, qz)
+        # MuJoCo: qpos[3:7] = (qw, qx, qy, qz) — escalar primeiro
         qw = self.data.qpos[3]
         qx = self.data.qpos[4]
         qy = self.data.qpos[5]
         qz = self.data.qpos[6]
         
-        # Roll (rotação em torno do eixo X do mundo) a partir do quaternião
-        roll_angle = np.arctan2(2.0 * (qw * qx + qy * qz),
-                                1.0 - 2.0 * (qx * qx + qy * qy))
+        # Roll (rotação em torno do eixo X do mundo) a partir do quaternião (w,x,y,z)
+        # Fórmula padrão de conversão quaternion → Euler (ZYX convention)
+        sinr_cosp = 2.0 * (qw * qx + qy * qz)
+        cosr_cosp = 1.0 - 2.0 * (qx * qx + qy * qy)
+        roll_angle = np.arctan2(sinr_cosp, cosr_cosp)
         
-        roll_rate  = self.data.qvel[3]   # wx
-        steer_angle = self.data.qpos[7]  # joint steer
-        steer_rate  = self.data.qvel[6]
-        vel_y       = self.data.qvel[1]  # vy
+        # Roll rate: wx é a velocidade angular no corpo em torno do eixo X
+        roll_rate = self.data.qvel[3]
+        
+        # Steering: joint steer é o 8º elemento de qpos (índice 7)
+        steer_angle = self.data.qpos[7]
+        steer_rate = self.data.qvel[6]
+        
+        # Velocidade linear no eixo Y (frente da mota)
+        vel_y = self.data.qvel[1]
         
         return np.array([roll_angle, roll_rate, steer_angle, steer_rate, vel_y], dtype=np.float32)
 
@@ -73,8 +80,10 @@ class StreetBikeEnv(gym.Env):
         target_vel = 5.0
         vel_error = target_vel - vel_y
         
+        # Recompensa LQR escalonada
         reward = -1.0 * (vel_error ** 2) - 5.0 * (roll_angle ** 2) - 0.001 * (steer_act ** 2 + drive_act ** 2)
         
+        # Terminação: roll > ~45° OU chassis penetra o chão (z < 0.2)
         terminated = abs(roll_angle) > 0.8 or self.data.qpos[2] < 0.2
         truncated = self.current_step >= self.max_steps
         

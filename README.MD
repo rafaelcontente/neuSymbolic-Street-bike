@@ -1,6 +1,7 @@
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,20,24&height=200&section=header&text=NeuroSymbolic%20Street%20Bike&fontSize=48&fontColor=ffffff&animation=fadeIn&desc=Learned%20control%20%C2%B7%20Symbolic%20safety%20%C2%B7%20Neuromorphic%20sensing&descSize=18&descAlignY=72" alt="NeuroSymbolic Street Bike banner" width="100%"/>
+![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)
 
 ### 🏍️ A research testbed for autonomous motorcycle balance — where **spiking networks** meet **formal safety guarantees**
 

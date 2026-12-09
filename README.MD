@@ -449,7 +449,10 @@ Located in `web_dashboard/`:
 
 ## 📄 License
 
-No license file is currently included. Add one (for example MIT or Apache-2.0) before distributing or accepting contributions.
+Released under the [MIT License](LICENSE).
+
+> [!WARNING]
+> This is a **research prototype**. It has not been validated against real vehicle data and must **not** be used to control, or to make safety decisions about, a real motorcycle or any road vehicle.
 
 <div align="center">
 

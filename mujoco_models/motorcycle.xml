@@ -7,36 +7,19 @@
     <worldbody>
         <geom name="floor" type="plane" size="100 100 0.1" rgba="0.2 0.2 0.2 1"/>
         
-        <!-- Chassis a Z=0.9 para rodas com raio 0.3 tocarem o chão em Z=0 -->
         <body name="chassis" pos="0 0 0.9">
             <joint name="root" type="free" stiffness="0"/>
             <geom name="chassis_geom" type="box" size="0.2 0.5 0.3" rgba="0.8 0.2 0.2 1"/>
             
-            <!-- Roda traseira: stiffness=0 para rodar livremente -->
             <body name="rear_wheel" pos="0 -0.6 -0.6">
                 <joint name="rear_spin" type="hinge" axis="1 0 0" damping="0.05" stiffness="0"/>
                 <geom name="rear_wheel_geom" type="cylinder" size="0.3 0.1" euler="0 90 0" rgba="0.1 0.1 0.1 1" friction="2.0 0.5 0.1"/>
             </body>
             
-            <!-- 
-                Garfo da frente com caster angle de 25°.
-                O acoplamento steer→roll (contra-direção) emerge NATURALMENTE de:
-                  1. Caster angle (euler="25 0 0") - inclinação do garfo
-                  2. Trail - a roda fica atrás da projeção do eixo no chão
-                NÃO usamos eixo de direção inclinado (axis="0.15 0 0.988") porque
-                isso seria um truque não-físico. O eixo é puramente vertical.
-            -->
             <body name="front_fork" pos="0 0.6 -0.6" euler="25 0 0">
-                <!-- Eixo de direção puramente vertical - acoplamento vem da geometria -->
                 <joint name="steer" type="hinge" axis="0 0 1" range="-0.5 0.5" damping="0.8" stiffness="2.0"/>
                 <geom name="fork_geom" type="capsule" size="0.05" fromto="0 0 0 0 0.25 -0.45"/>
                 
-                <!-- 
-                    Roda da frente: pos=(0, 0.466, -0.217) no referencial do garfo.
-                    Após rotação de 25° do garfo, a roda fica a Z≈0.3 absoluto (toca o chão).
-                    O trail (~7cm) emerge porque a roda está à frente do eixo de direção
-                    no referencial do mundo quando o garfo está inclinado.
-                -->
                 <body name="front_wheel" pos="0 0.466 -0.217">
                     <joint name="front_spin" type="hinge" axis="1 0 0" damping="0.05" stiffness="0"/>
                     <geom name="front_wheel_geom" type="cylinder" size="0.3 0.1" euler="0 90 0" rgba="0.1 0.1 0.1 1" friction="2.0 0.5 0.1"/>
@@ -46,7 +29,7 @@
     </worldbody>
     
     <actuator>
+        <!-- Apenas o atuador de direção. A tração é aplicada via qfrc_applied no Python. -->
         <motor name="steer_torque" joint="steer" ctrlrange="-15 15"/>
-        <motor name="drive_force" joint="root" gear="0 1 0 0 0 0" ctrlrange="-500 500"/>
     </actuator>
 </mujoco>

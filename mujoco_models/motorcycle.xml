@@ -9,7 +9,8 @@
         
         <!-- Chassis a Z=0.9 para rodas com raio 0.3 tocarem o chão em Z=0 -->
         <body name="chassis" pos="0 0 0.9">
-            <joint name="root" type="free"/>
+            <!-- Free joint: stiffness=0 para evitar mola que puxa para origem -->
+            <joint name="root" type="free" stiffness="0"/>
             <geom name="chassis_geom" type="box" size="0.2 0.5 0.3" rgba="0.8 0.2 0.2 1"/>
             
             <!-- Roda traseira: stiffness=0 para rodar livremente -->

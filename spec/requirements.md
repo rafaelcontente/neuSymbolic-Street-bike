@@ -23,3 +23,9 @@ This envelope is a design assumption, not a measurement of real wind or traffic.
 - μ down to 0.5 with gusts up to 120 N·m at v ≥ 3.5 m/s: 1–5 per 300 simulations for zero/random policies.
 - Cause identified: actuator saturation (steering torque ±15 N·m) at low speed, plus hand-off chattering when the policy does not stabilise (mitigated by the hysteresis).
 Archive and replay: `python src/falsify.py` writes `audit/counterexamples/*.json`; `python src/falsify.py --replay <file>` reproduces a fall.
+### R1 Clarification
+**What R1 proves — and what it does not.** With the shield active from a predicted roll of 0.05 rad and a 0.3 s hold, the closed loop is
+mostly the PD recovery controller. R1 states that *PD recovery + stand-in policies* did not fall inside the Supported Envelope.
+It does **not** state that any learned policy (SAC/SNN) is safe. Every result must be reported together with the **intervention rate**
+(share of steps where the shield overrode the policy): measured 62% for SAC and 67% for the SNN under adversarial gusts, against 10% for the SNN under the
+default random gusts. The SNN alone fell in 99/100 adversarial simulations, the PD alone in 0/100.

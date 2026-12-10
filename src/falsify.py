@@ -59,10 +59,10 @@ def simulate(p, policy_kind, use_shield, rng_seed=0, hold=0.3):
 
 def search(policy_kind, use_shield, budget, seed, archive_dir, hold=0.3):
     rng = np.random.default_rng(seed)
-    best_x, best_m, evals, found = None, 9.9, 0, []
+    best_x, best_m, evals, found, total_int = None, 9.9, 0, [], 0
     def evaluate(x):
         nonlocal best_x, best_m, evals
-        p = decode(x); m, fell, nint = simulate(p, policy_kind, use_shield, hold=hold); evals += 1
+        p = decode(x); m, fell, nint = simulate(p, policy_kind, use_shield, hold=hold); evals += 1; total_int += nint
         if m < best_m: best_x, best_m = x.copy(), m
         if fell: found.append({"params": p, "margin": m, "interventions": nint})
         return m
@@ -83,7 +83,7 @@ def search(policy_kind, use_shield, budget, seed, archive_dir, hold=0.3):
             json.dump(rec, fh, indent=2)
         paths.append(path)
     return {"policy": policy_kind, "shield": use_shield, "evaluations": evals, "falls_found": len(found),
-            "min_margin_rad": best_m, "worst_params": decode(best_x), "archived": paths}
+            "min_margin_rad": best_m, "total_interventions": total_int, "worst_params": decode(best_x), "archived": paths}
 
 
 def replay(path):
@@ -120,7 +120,7 @@ if __name__ == "__main__":
         for shield in ((True,) if a.shield_only else (False, True)):
             r = search(kind, shield, a.budget, a.seed, os.path.join(out, "counterexamples"), a.hold)
             results.append(r)
-            print(f"{kind:10s} shield={'ON ' if shield else 'OFF'} evals={r['evaluations']} falls found={r['falls_found']:3d} min margin={r['min_margin_rad']:+.3f} rad")
+            print(f"{kind:10s} shield={'ON ' if shield else 'OFF'} evals={r['evaluations']} falls found={r['falls_found']:3d} min margin={r['min_margin_rad']:+.3f} rad interventions={r['total_interventions']}")
     rec = {"name": "falsify", "metadata": run_metadata(), "envelope": ENVELOPE, "budget": a.budget, "seed": a.seed, "results": results}
     path = os.path.join(out, f"falsify_{time.strftime('%Y%m%d-%H%M%S')}.json")
     with open(path, "w") as fh:

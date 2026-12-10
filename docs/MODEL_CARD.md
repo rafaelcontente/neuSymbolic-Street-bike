@@ -35,3 +35,9 @@ See `docs/HAZARD_LOG.md`. Main ones: actuator saturation at low speed, high inte
 
 ## Maintenance
 Every evaluation writes an audit record (`audit/`): commit, dirty flag, seeds, library versions, and file hashes.
+
+**What R1 proves — and what it does not.** With the shield active from a predicted roll of 0.05 rad and a 0.3 s hold, the closed loop is
+mostly the PD recovery controller. R1 states that *PD recovery + stand-in policies* did not fall inside the Supported Envelope.
+It does **not** state that any learned policy (SAC/SNN) is safe. Every result must be reported together with the **intervention rate**
+(share of steps where the shield overrode the policy): measured 62% for SAC and 67% for the SNN under adversarial gusts, against 10% for the SNN under the
+default random gusts. The SNN alone fell in 99/100 adversarial simulations, the PD alone in 0/100.

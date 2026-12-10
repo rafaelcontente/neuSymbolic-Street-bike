@@ -1,0 +1,372 @@
+{
+  "name": "eval_shield",
+  "metadata": {
+    "timestamp_utc": "2026-12-10T10:55:50Z",
+    "git_commit": "3d4a536d19d51a2546edccb3638eaefbbbdeb7e8",
+    "git_branch": "main",
+    "git_dirty": true,
+    "python": "3.15.2",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "argv": [
+      "src/eval_shield.py",
+      "--episodes",
+      "40",
+      "--speeds",
+      "2.5",
+      "3.5"
+    ],
+    "packages": {
+      "numpy": "2.5.5",
+      "mujoco": "4.1.0",
+      "gymnasium": "1.4.0",
+      "torch": "2.15.0",
+      "snntorch": "1.0.0",
+      "stable-baselines3": "2.9.2"
+    },
+    "file_sha256": {
+      "src/bike_env.py": "7df05aaf31ecc088",
+      "src/stl_shield.py": "ab7b7211c6ee82eb",
+      "mujoco_models/motorcycle.xml": "d146e9896c2cef33"
+    }
+  },
+  "config": {
+    "episodes": 40,
+    "speeds": [
+      2.5,
+      3.5
+    ],
+    "policies": [
+      "zero",
+      "pd_fraco",
+      "aleatória"
+    ]
+  },
+  "results": [
+    {
+      "speed": 2.5,
+      "policy": "zero",
+      "shield": "no shield",
+      "ci95": [
+        0.9123754607496077,
+        1
+      ],
+      "falls": 40,
+      "n": 40,
+      "intervention_rate": 0.0,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 2.5,
+      "policy": "zero",
+      "shield": "legacy shield",
+      "ci95": [
+        0.9123754607496077,
+        1
+      ],
+      "falls": 40,
+      "n": 40,
+      "intervention_rate": 0.02761410166783182,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 2.5,
+      "policy": "zero",
+      "shield": "new shield",
+      "ci95": [
+        0.1610785343314309,
+        0.4283525083312457
+      ],
+      "falls": 11,
+      "n": 40,
+      "intervention_rate": 0.7170677350030511,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 2.5,
+      "policy": "pd_fraco",
+      "shield": "no shield",
+      "ci95": [
+        0.9123754607496077,
+        1
+      ],
+      "falls": 40,
+      "n": 40,
+      "intervention_rate": 0.0,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 2.5,
+      "policy": "pd_fraco",
+      "shield": "legacy shield",
+      "ci95": [
+        0.9123754607496077,
+        1
+      ],
+      "falls": 40,
+      "n": 40,
+      "intervention_rate": 0.03280178468148393,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 2.5,
+      "policy": "pd_fraco",
+      "shield": "new shield",
+      "ci95": [
+        0.14186967895549518,
+        0.40194259066970106
+      ],
+      "falls": 10,
+      "n": 40,
+      "intervention_rate": 0.658102715250789,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 2.5,
+      "policy": "aleatória",
+      "shield": "no shield",
+      "ci95": [
+        0.9123754607496077,
+        1
+      ],
+      "falls": 40,
+      "n": 40,
+      "intervention_rate": 0.0,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 2.5,
+      "policy": "aleatória",
+      "shield": "legacy shield",
+      "ci95": [
+        0.9123754607496077,
+        1
+      ],
+      "falls": 40,
+      "n": 40,
+      "intervention_rate": 0.06558826129231857,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 2.5,
+      "policy": "aleatória",
+      "shield": "new shield",
+      "ci95": [
+        0.2213433317104915,
+        0.5049440300646263
+      ],
+      "falls": 14,
+      "n": 40,
+      "intervention_rate": 0.885140629819691,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 3.5,
+      "policy": "zero",
+      "shield": "no shield",
+      "ci95": [
+        0.9123754607496077,
+        1
+      ],
+      "falls": 40,
+      "n": 40,
+      "intervention_rate": 0.0,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 3.5,
+      "policy": "zero",
+      "shield": "legacy shield",
+      "ci95": [
+        0.9123754607496077,
+        1
+      ],
+      "falls": 40,
+      "n": 40,
+      "intervention_rate": 0.037178107145814356,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 3.5,
+      "policy": "zero",
+      "shield": "new shield",
+      "ci95": [
+        0,
+        0.08762453925039232
+      ],
+      "falls": 0,
+      "n": 40,
+      "intervention_rate": 0.57145,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 3.5,
+      "policy": "pd_fraco",
+      "shield": "no shield",
+      "ci95": [
+        0.545696893456796,
+        0.8192532908430471
+      ],
+      "falls": 28,
+      "n": 40,
+      "intervention_rate": 0.0,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 3.5,
+      "policy": "pd_fraco",
+      "shield": "legacy shield",
+      "ci95": [
+        0.545696893456796,
+        0.8192532908430471
+      ],
+      "falls": 28,
+      "n": 40,
+      "intervention_rate": 0.020860354517942065,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 3.5,
+      "policy": "pd_fraco",
+      "shield": "new shield",
+      "ci95": [
+        0,
+        0.08762453925039232
+      ],
+      "falls": 0,
+      "n": 40,
+      "intervention_rate": 0.45065,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 3.5,
+      "policy": "aleatória",
+      "shield": "no shield",
+      "ci95": [
+        0.9123754607496077,
+        1
+      ],
+      "falls": 40,
+      "n": 40,
+      "intervention_rate": 0.0,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 3.5,
+      "policy": "aleatória",
+      "shield": "legacy shield",
+      "ci95": [
+        0.9123754607496077,
+        1
+      ],
+      "falls": 40,
+      "n": 40,
+      "intervention_rate": 0.05511655472145397,
+      "seeds": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "speed": 3.5,
+      "policy": "aleatória",
+      "shield": "new shield",
+      "ci95": [
+        0,
+        0.08762453925039232
+      ],
+      "falls": 0,
+      "n": 40,
+      "intervention_rate": 0.7889,
+      "seeds": [
+        1000,
+        1039
+      ]
+    }
+  ],
+  "traces": [
+    {
+      "tag": "new_shield_zero_2.5",
+      "file": "eval_shield_20261210-105550_new_shield_zero_2.5.trace.jsonl",
+      "events_stored": 2000,
+      "interventions_total": 27027
+    },
+    {
+      "tag": "new_shield_pd_fraco_2.5",
+      "file": "eval_shield_20261210-105550_new_shield_pd_fraco_2.5.trace.jsonl",
+      "events_stored": 2000,
+      "interventions_total": 25231
+    },
+    {
+      "tag": "new_shield_aleatória_2.5",
+      "file": "eval_shield_20261210-105550_new_shield_aleatória_2.5.trace.jsonl",
+      "events_stored": 2000,
+      "interventions_total": 31565
+    },
+    {
+      "tag": "new_shield_zero_3.5",
+      "file": "eval_shield_20261210-105550_new_shield_zero_3.5.trace.jsonl",
+      "events_stored": 2000,
+      "interventions_total": 22858
+    },
+    {
+      "tag": "new_shield_pd_fraco_3.5",
+      "file": "eval_shield_20261210-105550_new_shield_pd_fraco_3.5.trace.jsonl",
+      "events_stored": 2000,
+      "interventions_total": 18026
+    },
+    {
+      "tag": "new_shield_aleatória_3.5",
+      "file": "eval_shield_20261210-105550_new_shield_aleatória_3.5.trace.jsonl",
+      "events_stored": 2000,
+      "interventions_total": 31556
+    }
+  ]
+}

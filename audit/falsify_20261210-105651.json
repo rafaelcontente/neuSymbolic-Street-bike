@@ -1,0 +1,163 @@
+{
+  "name": "falsify",
+  "metadata": {
+    "timestamp_utc": "2026-12-10T10:56:51Z",
+    "git_commit": "3d4a536d19d51a2546edccb3638eaefbbbdeb7e8",
+    "git_branch": "main",
+    "git_dirty": true,
+    "python": "3.15.2",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "argv": [
+      "src/falsify.py",
+      "--budget",
+      "300",
+      "--vmin",
+      "3.5",
+      "--mumin",
+      "0.7",
+      "--gust",
+      "80",
+      "--shield-only",
+      "--seed",
+      "1"
+    ],
+    "packages": {
+      "numpy": "2.5.5",
+      "mujoco": "4.1.0",
+      "gymnasium": "1.4.0",
+      "torch": "2.15.0",
+      "snntorch": "1.0.0",
+      "stable-baselines3": "2.9.2"
+    },
+    "file_sha256": {
+      "src/bike_env.py": "7df05aaf31ecc088",
+      "src/stl_shield.py": "ab7b7211c6ee82eb",
+      "mujoco_models/motorcycle.xml": "d146e9896c2cef33"
+    }
+  },
+  "envelope": {
+    "mass_scale": [
+      0.75,
+      1.15
+    ],
+    "mu": [
+      0.7,
+      1.1
+    ],
+    "speed": [
+      3.5,
+      4.5
+    ],
+    "init_roll": [
+      -0.05,
+      0.05
+    ],
+    "gust_peak_nm": 80.0,
+    "gust_duration_s": [
+      0.05,
+      0.5
+    ],
+    "gust_start_s": [
+      0.0,
+      4.5
+    ],
+    "n_gusts": 3
+  },
+  "budget": 300,
+  "seed": 1,
+  "results": [
+    {
+      "policy": "zero",
+      "shield": true,
+      "evaluations": 300,
+      "falls_found": 0,
+      "min_margin_rad": 0.736863660812378,
+      "worst_params": {
+        "mass_scale": 0.8008303919047293,
+        "mu": 1.0266660217380987,
+        "speed": 3.5,
+        "init_roll": -0.006991878502226136,
+        "gusts": [
+          {
+            "start_s": 1.4521343400329683,
+            "duration_s": 0.3539664167567463,
+            "torque_nm": 36.845176057847596
+          },
+          {
+            "start_s": 1.1746570983140046,
+            "duration_s": 0.47970009936178026,
+            "torque_nm": -33.35802857289498
+          },
+          {
+            "start_s": 2.121770875300495,
+            "duration_s": 0.35257371272698756,
+            "torque_nm": -50.248747156574346
+          }
+        ]
+      },
+      "archived": []
+    },
+    {
+      "policy": "pd_fraco",
+      "shield": true,
+      "evaluations": 300,
+      "falls_found": 0,
+      "min_margin_rad": 0.7416893422603608,
+      "worst_params": {
+        "mass_scale": 0.75,
+        "mu": 1.0826227379803,
+        "speed": 3.6113318236156395,
+        "init_roll": -0.01548662104144595,
+        "gusts": [
+          {
+            "start_s": 1.5535944716272698,
+            "duration_s": 0.5,
+            "torque_nm": -45.2816015905413
+          },
+          {
+            "start_s": 0.039590753674418444,
+            "duration_s": 0.5,
+            "torque_nm": 13.80313896978032
+          },
+          {
+            "start_s": 3.919020242776937,
+            "duration_s": 0.5,
+            "torque_nm": -80.0
+          }
+        ]
+      },
+      "archived": []
+    },
+    {
+      "policy": "aleat\u00f3ria",
+      "shield": true,
+      "evaluations": 300,
+      "falls_found": 0,
+      "min_margin_rad": 0.7315023496747017,
+      "worst_params": {
+        "mass_scale": 0.9806267720592088,
+        "mu": 1.0297754225701679,
+        "speed": 3.580546864575358,
+        "init_roll": -0.012884750690090978,
+        "gusts": [
+          {
+            "start_s": 1.8169026273090008,
+            "duration_s": 0.2808621148003289,
+            "torque_nm": -23.771324923367544
+          },
+          {
+            "start_s": 3.3060140615125753,
+            "duration_s": 0.09694070124945336,
+            "torque_nm": -70.29975219627656
+          },
+          {
+            "start_s": 1.4107363456246595,
+            "duration_s": 0.09021576126020904,
+            "torque_nm": -17.21419028076589
+          }
+        ]
+      },
+      "archived": []
+    }
+  ]
+}

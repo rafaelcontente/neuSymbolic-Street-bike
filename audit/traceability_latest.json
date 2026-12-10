@@ -1,15 +1,15 @@
 {
   "metadata": {
-    "timestamp_utc": "2026-12-10T09:33:38Z",
-    "git_commit": "d9f790a3ffb9756824967457611ca2958c09fe12",
+    "timestamp_utc": "2026-12-10T10:55:49Z",
+    "git_commit": "3d4a536d19d51a2546edccb3638eaefbbbdeb7e8",
     "git_branch": "main",
-    "git_dirty": false,
+    "git_dirty": true,
     "python": "3.15.2",
     "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "argv": [
       "/Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/venv/lib/python3.15/site-packages/pytest/__main__.py",
-      "tests",
-      "-q"
+      "tests/",
+      "-v"
     ],
     "packages": {
       "numpy": "2.5.5",

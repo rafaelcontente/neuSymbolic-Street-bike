@@ -1,8 +1,8 @@
 {
   "name": "eval_shield",
   "metadata": {
-    "timestamp_utc": "2026-12-10T10:55:50Z",
-    "git_commit": "3d4a536d19d51a2546edccb3638eaefbbbdeb7e8",
+    "timestamp_utc": "2026-12-10T21:26:18Z",
+    "git_commit": "e97f22cb23d75d0b2004277c3fc6155a54f4da1b",
     "git_branch": "main",
     "git_dirty": true,
     "python": "3.15.2",
@@ -24,7 +24,7 @@
       "stable-baselines3": "2.9.2"
     },
     "file_sha256": {
-      "src/bike_env.py": "7df05aaf31ecc088",
+      "src/bike_env.py": "ed74ee05a12053e8",
       "src/stl_shield.py": "ab7b7211c6ee82eb",
       "mujoco_models/motorcycle.xml": "d146e9896c2cef33"
     }
@@ -334,37 +334,37 @@
   "traces": [
     {
       "tag": "new_shield_zero_2.5",
-      "file": "eval_shield_20261210-105550_new_shield_zero_2.5.trace.jsonl",
+      "file": "eval_shield_20261210-212618_new_shield_zero_2.5.trace.jsonl",
       "events_stored": 2000,
       "interventions_total": 27027
     },
     {
       "tag": "new_shield_pd_fraco_2.5",
-      "file": "eval_shield_20261210-105550_new_shield_pd_fraco_2.5.trace.jsonl",
+      "file": "eval_shield_20261210-212618_new_shield_pd_fraco_2.5.trace.jsonl",
       "events_stored": 2000,
       "interventions_total": 25231
     },
     {
       "tag": "new_shield_aleatória_2.5",
-      "file": "eval_shield_20261210-105550_new_shield_aleatória_2.5.trace.jsonl",
+      "file": "eval_shield_20261210-212618_new_shield_aleatória_2.5.trace.jsonl",
       "events_stored": 2000,
       "interventions_total": 31565
     },
     {
       "tag": "new_shield_zero_3.5",
-      "file": "eval_shield_20261210-105550_new_shield_zero_3.5.trace.jsonl",
+      "file": "eval_shield_20261210-212618_new_shield_zero_3.5.trace.jsonl",
       "events_stored": 2000,
       "interventions_total": 22858
     },
     {
       "tag": "new_shield_pd_fraco_3.5",
-      "file": "eval_shield_20261210-105550_new_shield_pd_fraco_3.5.trace.jsonl",
+      "file": "eval_shield_20261210-212618_new_shield_pd_fraco_3.5.trace.jsonl",
       "events_stored": 2000,
       "interventions_total": 18026
     },
     {
       "tag": "new_shield_aleatória_3.5",
-      "file": "eval_shield_20261210-105550_new_shield_aleatória_3.5.trace.jsonl",
+      "file": "eval_shield_20261210-212618_new_shield_aleatória_3.5.trace.jsonl",
       "events_stored": 2000,
       "interventions_total": 31556
     }

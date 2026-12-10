@@ -1,0 +1,67 @@
+{
+  "name": "train_sac",
+  "metadata": {
+    "timestamp_utc": "2026-12-10T22:08:59Z",
+    "git_commit": "2eae30797385e56087dedc675d07a681af25a951",
+    "git_branch": "main",
+    "git_dirty": true,
+    "python": "3.15.2",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "argv": [
+      "src/train_rl.py",
+      "--speed",
+      "3.5",
+      "--steps",
+      "100000",
+      "--seed",
+      "0",
+      "--resume"
+    ],
+    "packages": {
+      "numpy": "2.5.5",
+      "mujoco": "4.1.0",
+      "gymnasium": "1.4.0",
+      "torch": "2.15.0",
+      "snntorch": "1.0.0",
+      "stable-baselines3": "2.9.2"
+    },
+    "file_sha256": {
+      "src/bike_env.py": "f52f59689007d534",
+      "src/stl_shield.py": "ab7b7211c6ee82eb",
+      "mujoco_models/motorcycle.xml": "d146e9896c2cef33"
+    }
+  },
+  "config": {
+    "speed": 3.5,
+    "steps": 100000,
+    "total_timesteps": 200000,
+    "seed": 0,
+    "envs": 4,
+    "resume": true,
+    "out": "models/sac_street_bike"
+  },
+  "results": [
+    {
+      "controller": "SAC",
+      "shield": false,
+      "speed": 3.5,
+      "episodes": 20,
+      "seeds": [
+        5000,
+        5019
+      ],
+      "falls": 4,
+      "fall_rate": 0.2,
+      "fall_ci95": [
+        0.08065635327120002,
+        0.4160217220257599
+      ],
+      "mean_reward": 693.76123046875,
+      "track_err_mps": 0.24697048962116241,
+      "intervention_rate": 0.0,
+      "latency_ms": 0.1628548969375657,
+      "spikes_per_step": 0.0
+    }
+  ],
+  "traces": []
+}

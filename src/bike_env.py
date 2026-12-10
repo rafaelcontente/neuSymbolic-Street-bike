@@ -10,9 +10,10 @@ class StreetBikeEnv(gym.Env):
     IDX_ROOT_QPOS = slice(0, 7)
     IDX_ROOT_QVEL = slice(0, 6)
 
-    def __init__(self, xml_path="mujoco_models/motorcycle.xml", target_vel=5.0):
+    def __init__(self, xml_path="mujoco_models/motorcycle.xml", target_vel=5.0, alive_bonus=1.0, fall_penalty=50.0):
         super().__init__()
         self.target_vel = target_vel
+        self.alive_bonus, self.fall_penalty = alive_bonus, fall_penalty
         self.model = mujoco.MjModel.from_xml_path(xml_path)
         self.data = mujoco.MjData(self.model)
 
@@ -31,7 +32,7 @@ class StreetBikeEnv(gym.Env):
         self.fric_geoms = [self.model.geom(n).id for n in ("floor", "rear_wheel_geom", "front_wheel_geom")]
         self.WHEEL_R = 0.30
         self.current_step = 0
-        self.external_roll_torque = None   # callable(t_seconds) -> N·m; overrides the random gust when set
+        self.external_roll_torque = None   # callable(t_seconds) -> N·m; sobrepõe a rajada aleatória
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -44,15 +45,26 @@ class StreetBikeEnv(gym.Env):
         for j in ("rear_spin", "front_spin"):
             self.data.qvel[self.model.joint(j).dofadr[0]] = self.target_vel / self.WHEEL_R
 
-        k = self.np_random.uniform(0.75, 1.15)             # mota+piloto: ~200–300 kg no total
+        opts = options or {}
+        unknown = set(opts) - {'mass_scale', 'mu', 'init_roll'}
+        if unknown:
+            raise ValueError(f'unknown reset options: {sorted(unknown)}')
+        k = self.np_random.uniform(0.75, 1.15)
+        k = opts.get('mass_scale', k)
         self.model.body_mass[self.CH] = self.m0 * k
         self.model.body_inertia[self.CH] = self.I0 * k     # a inércia acompanha a massa
-        mu = self.np_random.uniform(0.7, 1.1)              # asfalto seco
+        mu = self.np_random.uniform(0.7, 1.1)
+        mu = opts.get('mu', mu)
         for g in self.fric_geoms:                          # chão E rodas (MuJoCo usa o máximo dos dois)
             self.model.geom_friction[g, 0] = mu
         mujoco.mj_setConst(self.model, self.data)
         mujoco.mj_forward(self.model, self.data)
 
+
+        if 'init_roll' in opts:
+            q = np.zeros(4); mujoco.mju_axisAngle2Quat(q, np.array([0.0, 1.0, 0.0]), opts['init_roll'])
+            self.data.qpos[3:7] = q
+            mujoco.mj_forward(self.model, self.data)
         return self._get_obs(), {}
 
     def _get_obs(self):
@@ -80,6 +92,13 @@ class StreetBikeEnv(gym.Env):
         forward_y = 1.0 - 2.0 * (qx * qx + qz * qz)
         forward_z = 2.0 * (qy * qz + qw * qx)
         self.data.qfrc_applied[0:3] = np.array([forward_x, forward_y, forward_z]) * drive_act
+        # Perturbação lateral
+        if self.external_roll_torque is not None:
+            self.data.qfrc_applied[4] = self.external_roll_torque(self.current_step * self.model.opt.timestep)
+        elif self.np_random.random() < 0.05:
+            self.data.qfrc_applied[4] = self.np_random.uniform(-50, 50)
+        else:
+            self.data.qfrc_applied[4] = 0.0
 
         # Perturbação: binário de rolamento (rajada de vento)
         if self.np_random.random() < 0.05:
@@ -103,6 +122,8 @@ class StreetBikeEnv(gym.Env):
 
         terminated = abs(roll_angle) > 0.8 or self.data.qpos[2] < 0.3
         truncated = self.current_step >= self.max_steps
+
+        reward += self.alive_bonus - (self.fall_penalty if terminated else 0.0)
 
         return obs, reward, terminated, truncated, {}
 

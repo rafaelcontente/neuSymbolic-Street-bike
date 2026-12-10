@@ -93,3 +93,30 @@ def test_r6_agreement_metrics_distinguish_good_and_bad_imitators():
     bad = agreement_metrics(lambda s: 0.0, states)
     assert good["mae"] < 0.05 and good["sign_agreement"] > 0.99
     assert bad["mae"] > good["mae"] * 5 and len(good["by_regime"]) == 3
+
+
+@pytest.mark.req("R4")
+def test_env_honours_reset_options_and_external_torque():
+    e = StreetBikeEnv()
+    e.reset(seed=0, options={"mass_scale": 0.8, "mu": 0.6, "init_roll": 0.1})
+    assert e.model.body_mass[e.CH] == pytest.approx(0.8 * e.m0)
+    assert all(e.model.geom_friction[g, 0] == pytest.approx(0.6) for g in e.fric_geoms)
+    assert e._get_obs()[0] == pytest.approx(0.1, abs=1e-3)
+    
+    # Test external_roll_torque: usar torque maior e mais steps
+    e.reset(seed=0)
+    e.external_roll_torque = lambda t: 200.0 if t < 0.5 else 0.0  # 200 N·m por 0.5s
+    for _ in range(200):  # 1 segundo a 5ms/step
+        o, *_ = e.step(np.zeros(2, np.float32))
+    
+    e2 = StreetBikeEnv()
+    e2.reset(seed=0)
+    e2.external_roll_torque = lambda t: 0.0
+    for _ in range(200):
+        o2, *_ = e2.step(np.zeros(2, np.float32))
+    
+    # Deve haver diferença significativa no roll
+    assert abs(o[0] - o2[0]) > 0.05, f"Roll diff too small: {abs(o[0] - o2[0])}"
+    
+    with pytest.raises(ValueError):
+        e.reset(options={"massa": 1.0})

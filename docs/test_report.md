@@ -1,19 +1,19 @@
 # Test Report — NeuroSymbolic Street Bike
 
-**Generated:** 2026-12-10 10:58:54 UTC
-**Commit:** `3d4a536d19d5`
+**Generated:** 2026-12-10 21:27:22 UTC
+**Commit:** `e97f22cb23d7`
 **Branch:** main
 **Dirty:** True
 
 ## Executive Summary
 
-**Requirement Coverage:** 7/7 requirements verified
+**Requirement Coverage:** 6/7 requirements verified
 
 - **R0:** ✅ PASS (1 tests)
 - **R1:** ✅ PASS (6 tests)
 - **R2:** ✅ PASS (4 tests)
 - **R3:** ✅ PASS (1 tests)
-- **R4:** ✅ PASS (2 tests)
+- **R4:** ❌ FAIL (3 tests)
 - **R5:** ✅ PASS (7 tests)
 - **R6:** ✅ PASS (1 tests)
 
@@ -51,12 +51,13 @@
 |---|---|
 | `test_r3_every_intervention_is_recorded_and_explained` | ✅ passed |
 
-### R4: PASS
+### R4: FAIL
 
 | Test | Outcome |
 |---|---|
 | `test_reproducible_with_seed` | ✅ passed |
 | `test_r4_audit_record_has_provenance` | ✅ passed |
+| `test_env_honours_reset_options_and_external_torque` | ❌ failed |
 
 ### R5: PASS
 
@@ -122,10 +123,10 @@
 
 ### Code Version
 
-- **Git Commit:** `3d4a536d19d51a2546edccb3638eaefbbbdeb7e8`
+- **Git Commit:** `e97f22cb23d75d0b2004277c3fc6155a54f4da1b`
 - **Git Branch:** main
 - **Git Dirty:** True
-- **Timestamp:** 2026-12-10T10:58:54Z
+- **Timestamp:** 2026-12-10T21:27:22Z
 
 ### Environment
 
@@ -147,13 +148,13 @@
 
 | File | Hash (first 16 chars) |
 |---|---|
-| `src/bike_env.py` | `7df05aaf31ecc088` |
+| `src/bike_env.py` | `ed74ee05a12053e8` |
 | `src/stl_shield.py` | `ab7b7211c6ee82eb` |
 | `mujoco_models/motorcycle.xml` | `d146e9896c2cef33` |
 
 ## Conclusions
 
-✅ **All requirements verified.** The system meets its safety and performance specifications within the tested envelope.
+⚠️ **1 requirement(s) failed.** Review the detailed results above.
 
 ---
 

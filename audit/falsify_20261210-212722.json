@@ -1,8 +1,8 @@
 {
   "name": "falsify",
   "metadata": {
-    "timestamp_utc": "2026-12-10T10:56:51Z",
-    "git_commit": "3d4a536d19d51a2546edccb3638eaefbbbdeb7e8",
+    "timestamp_utc": "2026-12-10T21:27:22Z",
+    "git_commit": "e97f22cb23d75d0b2004277c3fc6155a54f4da1b",
     "git_branch": "main",
     "git_dirty": true,
     "python": "3.15.2",
@@ -30,7 +30,7 @@
       "stable-baselines3": "2.9.2"
     },
     "file_sha256": {
-      "src/bike_env.py": "7df05aaf31ecc088",
+      "src/bike_env.py": "ed74ee05a12053e8",
       "src/stl_shield.py": "ab7b7211c6ee82eb",
       "mujoco_models/motorcycle.xml": "d146e9896c2cef33"
     }

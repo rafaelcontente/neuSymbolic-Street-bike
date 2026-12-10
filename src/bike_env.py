@@ -31,6 +31,7 @@ class StreetBikeEnv(gym.Env):
         self.fric_geoms = [self.model.geom(n).id for n in ("floor", "rear_wheel_geom", "front_wheel_geom")]
         self.WHEEL_R = 0.30
         self.current_step = 0
+        self.external_roll_torque = None   # callable(t_seconds) -> N·m; overrides the random gust when set
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)

@@ -1,15 +1,15 @@
 {
   "metadata": {
-    "timestamp_utc": "2026-12-10T09:23:42Z",
-    "git_commit": "b7788cfe30e0b8c28741452385a421a957bc5fb9",
+    "timestamp_utc": "2026-12-10T09:33:38Z",
+    "git_commit": "d9f790a3ffb9756824967457611ca2958c09fe12",
     "git_branch": "main",
-    "git_dirty": true,
+    "git_dirty": false,
     "python": "3.15.2",
     "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "argv": [
       "/Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/venv/lib/python3.15/site-packages/pytest/__main__.py",
-      "tests/test_requirements.py",
-      "-v"
+      "tests",
+      "-q"
     ],
     "packages": {
       "numpy": "2.5.5",
@@ -26,9 +26,26 @@
     }
   },
   "requirements": {
+    "R0": {
+      "status": "PASS",
+      "tests": [
+        [
+          "test_steering_influences_roll",
+          "passed"
+        ]
+      ]
+    },
     "R1": {
       "status": "PASS",
       "tests": [
+        [
+          "test_shield_unit",
+          "passed"
+        ],
+        [
+          "test_shield_reduces_falls_at_3p5",
+          "passed"
+        ],
         [
           "test_r1_no_counterexample_in_supported_envelope[zero]",
           "passed"
@@ -81,7 +98,44 @@
       "status": "PASS",
       "tests": [
         [
+          "test_reproducible_with_seed",
+          "passed"
+        ],
+        [
           "test_r4_audit_record_has_provenance",
+          "passed"
+        ]
+      ]
+    },
+    "R5": {
+      "status": "PASS",
+      "tests": [
+        [
+          "test_mass_wheelbase_cg",
+          "passed"
+        ],
+        [
+          "test_steering_geometry_realistic",
+          "passed"
+        ],
+        [
+          "test_wheels_not_heavy",
+          "passed"
+        ],
+        [
+          "test_no_penetration_and_spurious_contacts",
+          "passed"
+        ],
+        [
+          "test_roll_axis",
+          "passed"
+        ],
+        [
+          "test_randomization_scales_inertia_and_friction",
+          "passed"
+        ],
+        [
+          "test_unstable_at_low_speed_and_pd_damping_matters",
           "passed"
         ]
       ]

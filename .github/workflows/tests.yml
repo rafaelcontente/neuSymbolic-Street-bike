@@ -8,4 +8,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: pip install mujoco gymnasium numpy pytest
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu || echo "torch optional"
+      - run: pip install snntorch || echo "snntorch optional"
       - run: python -m pytest tests -q

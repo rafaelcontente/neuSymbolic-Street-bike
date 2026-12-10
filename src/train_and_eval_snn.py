@@ -133,6 +133,14 @@ if __name__ == "__main__":
     
     # 1. Train the SNN to mimic the SAC policy
     trained_snn = train_snn_bc(env, sac_model, snn_model, episodes=500)
+
+    # Save checkpoint for explainability tooling (src/explain_snn_vs_pd.py)
+    os.makedirs("models", exist_ok=True)
+    torch.save(trained_snn.state_dict(), "models/snn_actor.pt")
+    from audit import AuditLog
+    log = AuditLog("train_snn", {"episodes": 500, "hidden_dim": 64, "teacher": "models/sac_street_bike", "env_speed": env.target_vel})
+    log.add_result(checkpoint="models/snn_actor.pt")
+    print("audit record:", log.save())
     
     # 2. Evaluate WITHOUT shield
     print("\n--- 1. Evaluating SNN (No Shield) ---")

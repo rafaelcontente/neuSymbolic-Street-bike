@@ -1,0 +1,99 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-12-10T09:23:42Z",
+    "git_commit": "b7788cfe30e0b8c28741452385a421a957bc5fb9",
+    "git_branch": "main",
+    "git_dirty": true,
+    "python": "3.15.2",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "argv": [
+      "/Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/venv/lib/python3.15/site-packages/pytest/__main__.py",
+      "tests/test_requirements.py",
+      "-v"
+    ],
+    "packages": {
+      "numpy": "2.5.5",
+      "mujoco": "4.1.0",
+      "gymnasium": "1.4.0",
+      "torch": "2.15.0",
+      "snntorch": "1.0.0",
+      "stable-baselines3": "2.9.2"
+    },
+    "file_sha256": {
+      "src/bike_env.py": "7df05aaf31ecc088",
+      "src/stl_shield.py": "ab7b7211c6ee82eb",
+      "mujoco_models/motorcycle.xml": "d146e9896c2cef33"
+    }
+  },
+  "requirements": {
+    "R1": {
+      "status": "PASS",
+      "tests": [
+        [
+          "test_r1_no_counterexample_in_supported_envelope[zero]",
+          "passed"
+        ],
+        [
+          "test_r1_no_counterexample_in_supported_envelope[pd_fraco]",
+          "passed"
+        ],
+        [
+          "test_r1_no_counterexample_in_supported_envelope[aleat\\xf3ria]",
+          "passed"
+        ],
+        [
+          "test_r1_falsifier_is_able_to_find_falls_without_shield",
+          "passed"
+        ]
+      ]
+    },
+    "R2": {
+      "status": "PASS",
+      "tests": [
+        [
+          "test_r2_recovery_after_gust[1-3.5-4.0]",
+          "passed"
+        ],
+        [
+          "test_r2_recovery_after_gust[1-4.5-1.0]",
+          "passed"
+        ],
+        [
+          "test_r2_recovery_after_gust[-1-3.5-4.0]",
+          "passed"
+        ],
+        [
+          "test_r2_recovery_after_gust[-1-4.5-1.0]",
+          "passed"
+        ]
+      ]
+    },
+    "R3": {
+      "status": "PASS",
+      "tests": [
+        [
+          "test_r3_every_intervention_is_recorded_and_explained",
+          "passed"
+        ]
+      ]
+    },
+    "R4": {
+      "status": "PASS",
+      "tests": [
+        [
+          "test_r4_audit_record_has_provenance",
+          "passed"
+        ]
+      ]
+    },
+    "R6": {
+      "status": "PASS",
+      "tests": [
+        [
+          "test_r6_agreement_metrics_distinguish_good_and_bad_imitators",
+          "passed"
+        ]
+      ]
+    }
+  }
+}

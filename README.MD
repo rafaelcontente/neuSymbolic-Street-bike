@@ -30,7 +30,9 @@
 ---
 
 > [!IMPORTANT]
-> **Status in one sentence:** the physical model, safety shield, tests and tooling are **verified**; the **SAC and SNN policies must be retrained** on the corrected environment, and **no learned-policy results are published yet**. Everything in this README is either measured or explicitly marked as a limitation.
+> **Status in one sentence:** the physical model, safety shield, tests and tooling are **verified by automated tests, within the limitations listed below**
+> (no comparison with real vehicle data); the **SAC and SNN policies must be retrained** on the corrected environment, and **no learned-policy results are published yet**.
+> Requirement → test → result: [`spec/requirements.md`](spec/requirements.md) · [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) · [`docs/HAZARD_LOG.md`](docs/HAZARD_LOG.md).
 
 ## ✨ Highlights
 
@@ -94,9 +96,9 @@ Realistic mass, rake, trail and tyre friction, guarded by an automated **pytest 
 
 | Component | State | Notes |
 |---|---|---|
-| MuJoCo bike model | ![verified](https://img.shields.io/badge/-verified-2ea44f?style=flat-square) | Realistic mass, wheelbase, rake, trail and friction. Covered by `tests/`. |
+| MuJoCo bike model | ![tested](https://img.shields.io/badge/-verified%20by%20tests-2ea44f?style=flat-square) | Realistic mass, wheelbase, rake, trail and friction; no real-vehicle data. |
 | `StreetBikeEnv` | ![verified](https://img.shields.io/badge/-verified-2ea44f?style=flat-square) | Roll about the forward axis, inertia-consistent randomisation, configurable `target_vel`. |
-| STL safety shield | ![redesigned](https://img.shields.io/badge/-redesigned%20%26%20verified-2ea44f?style=flat-square) | Predictive robustness + early proportional override. Legacy version kept for comparison. |
+| STL safety shield | ![tested](https://img.shields.io/badge/-verified%20by%20tests-2ea44f?style=flat-square) | Early PD override with 0.3 s hysteresis; no counterexample found inside the Supported Envelope, counterexamples exist outside it. |
 | SAC policy | ![retrain](https://img.shields.io/badge/-needs%20retraining-F4A300?style=flat-square) | Old checkpoints were trained on the previous, incorrect environment. |
 | SNN policy | ![retrain](https://img.shields.io/badge/-needs%20retraining-F4A300?style=flat-square) | Distilled from SAC; earlier metrics (e.g. spikes/step) no longer apply. |
 | DVS emulator | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Event generation from state changes (see [limitations](#-known-limitations)). |
@@ -394,6 +396,12 @@ Located in `web_dashboard/`:
 ### Browser validation
 
 `validation.html` adds analytic checks (steady-state lean `atan(v²κ/g)`, integrator convergence, determinism, invariants), Monte Carlo runs with Wilson intervals and parameter sweeps — for the JavaScript model.
+
+### Auditability and falsification
+- `python -m pytest tests -q` writes `audit/traceability_latest.md` (requirement → tests → outcome, with commit).
+- `python src/eval_shield.py` and `python src/falsify.py` write audit records (commit, seeds, versions, metrics) and shield intervention traces to `audit/`.
+- `python src/falsify.py --replay audit/counterexamples/<file>.json` reproduces an archived counterexample.
+- Each intervention carries a message such as `rho=0.750 < margin 0.75 | roll=+0.014 rad ... override: steer +0.00 -> -0.38 (PD Kp=15.0, Kd=20.0 ...)`.
 
 ### What is **not** validated
 

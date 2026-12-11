@@ -99,27 +99,6 @@ class StreetBikeEnv(gym.Env):
             self.data.qfrc_applied[4] = self.np_random.uniform(-50, 50)
         else:
             self.data.qfrc_applied[4] = 0.0
-
-        # Perturbação: binário de rolamento (rajada de vento)
-        if self.np_random.random() < 0.05:
-            self.data.qfrc_applied[4] = self.np_random.uniform(-50, 50)
-        else:
-            self.data.qfrc_applied[4] = 0.0
-
-        mujoco.mj_step(self.model, self.data)
-        self.current_step += 1
-
-        obs = self._get_obs()
-        roll_angle = obs[0]
-        vel_y = obs[4]
-        vel_error = self.target_vel - vel_y
-
-        reward = (
-            -1.0 * (vel_error ** 2)
-            - 5.0 * (roll_angle ** 2)
-            - 0.001 * (steer_act ** 2 + drive_act ** 2)
-        )
-
         terminated = abs(roll_angle) > 0.8 or self.data.qpos[2] < 0.3
         truncated = self.current_step >= self.max_steps
 

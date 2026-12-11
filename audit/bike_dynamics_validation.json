@@ -1,0 +1,62 @@
+{
+  "speeds": [
+    2.0,
+    3.0,
+    3.5,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0
+  ],
+  "results": [
+    {
+      "speed": 2.0,
+      "stable": false,
+      "max_roll": 0.8074148297309875,
+      "fell": true
+    },
+    {
+      "speed": 3.0,
+      "stable": true,
+      "max_roll": 0.07042853534221649,
+      "fell": false
+    },
+    {
+      "speed": 3.5,
+      "stable": true,
+      "max_roll": 0.0025491868145763874,
+      "fell": false
+    },
+    {
+      "speed": 4.0,
+      "stable": true,
+      "max_roll": 0.0021554126869887114,
+      "fell": false
+    },
+    {
+      "speed": 5.0,
+      "stable": true,
+      "max_roll": 0.0024080544244498014,
+      "fell": false
+    },
+    {
+      "speed": 6.0,
+      "stable": true,
+      "max_roll": 0.002615981735289097,
+      "fell": false
+    },
+    {
+      "speed": 7.0,
+      "stable": true,
+      "max_roll": 0.002764143282547593,
+      "fell": false
+    },
+    {
+      "speed": 8.0,
+      "stable": true,
+      "max_roll": 0.0028540410567075014,
+      "fell": false
+    }
+  ]
+}

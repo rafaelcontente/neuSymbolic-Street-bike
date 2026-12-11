@@ -1,75 +1,126 @@
-"""Explainability: how closely does a policy (SNN/SAC) reproduce the PD recovery controller, and where do they disagree?
-
-The agreement core is pure NumPy (unit-tested). The CLI wrapper loads the SNN checkpoint written by train_and_eval_snn.py
-(models/snn_actor.pt); PyTorch/snnTorch are imported lazily. NOTE: the SNN is distilled from SAC, not from the PD;
-this tool measures how far it is from the PD *as a reference*, and SAC can be compared the same way.
+"""R6: Explain SNN vs PD agreement by roll regime.
+Measures MAE, Pearson correlation, and sign agreement between SNN and PD actions,
+stratified by roll angle magnitude to identify where imitation breaks down.
+Usage: python src/explain_snn_vs_pd.py [--episodes 20] [--gust 0.0]
 """
-import argparse, os, sys
+import argparse
+import json
+import os
+import sys
+from collections import defaultdict
+
 import numpy as np
+import torch
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bike_env import StreetBikeEnv
-from stl_shield import STLSafetyShield
 from audit import AuditLog
+from bike_env import StreetBikeEnv
+from controllers import PDController, load_snn
 
-KP, KD = 15.0, 20.0
-REGIMES = [("|roll| < 0.05", 0.0, 0.05), ("0.05-0.30", 0.05, 0.30), ("> 0.30", 0.30, 9.0)]
+def get_roll_regime(roll):
+    """Categorize roll angle into regimes."""
+    r = abs(roll)
+    if r < 0.1:
+        return "stable (<0.1 rad)"
+    elif r < 0.3:
+        return "moderate (0.1-0.3 rad)"
+    else:
+        return "critical (>=0.3 rad)"
 
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--episodes", type=int, default=20)
+    ap.add_argument("--gust", type=float, default=0.0, help="Fixed gust peak (N·m) to stress the policy")
+    ap.add_argument("--seed", type=int, default=42)
+    a = ap.parse_args(argv)
 
-def pd_steer(obs):
-    return float(np.clip(-(KP * obs[0] + KD * obs[1]) / 10.0, -1.0, 1.0))
+    # Load controllers
+    pd = PDController(3.5)
+    snn = load_snn("models/snn_actor.pt")
+    
+    env = StreetBikeEnv(target_vel=3.5)
+    rng = np.random.default_rng(a.seed)
+    
+    # Metrics storage per regime
+    metrics = defaultdict(lambda: {"snn_steer": [], "pd_steer": [], "snn_drive": [], "pd_drive": []})
+    total_steps = 0
+    falls = 0
 
+    print(f"Running {a.episodes} episodes (gust={a.gust} N·m) to compare SNN vs PD...")
+    
+    # Reset SNN state before starting
+    snn.reset()
+    
+    for ep in range(a.episodes):
+        obs, _ = env.reset(seed=int(rng.integers(0, 2**31)))
+        snn.reset()  # Reset membrane potentials per episode
+        done = False
+        step = 0
+        
+        # Inject gust if requested
+        if a.gust > 0:
+            env.external_roll_torque = lambda t: a.gust if step < 100 else 0.0
 
-def collect_states(n_episodes=10, speed=3.5, seed0=0):
-    """States visited by the PD system (the regime where the policy actually has to act)."""
-    env, states = StreetBikeEnv(target_vel=speed), []
-    for e in range(n_episodes):
-        o, _ = env.reset(seed=seed0 + e); done = False
         while not done:
-            states.append(o.copy())
-            a = np.array([pd_steer(o), np.clip(50 * (speed - o[4]) / 200, -1, 1)], np.float32)
-            o, _, te, tr, _ = env.step(a); done = te or tr
-    return np.array(states)
+            roll = obs[0]
+            regime = get_roll_regime(roll)
+            
+            # Get actions
+            a_pd = pd.act(obs)
+            a_snn = snn.act(obs)
+            
+            # Record
+            metrics[regime]["snn_steer"].append(a_snn[0])
+            metrics[regime]["pd_steer"].append(a_pd[0])
+            metrics[regime]["snn_drive"].append(a_snn[1])
+            metrics[regime]["pd_drive"].append(a_pd[1])
+            
+            # Step with SNN (to see where it diverges and fails)
+            obs, _, te, tr, _ = env.step(a_snn)
+            done = te or tr
+            step += 1
+            total_steps += 1
+            
+        if te:
+            falls += 1
 
+    # Calculate metrics per regime
+    results = {"episodes": a.episodes, "gust": a.gust, "total_steps": total_steps, "falls": falls, "regimes": {}}
+    
+    print(f"\n{'Regime':<25} | {'Steer MAE':<10} | {'Steer Corr':<10} | {'Sign Agree':<10} | {'Samples'}")
+    print("-" * 70)
+    
+    for regime, data in metrics.items():
+        snn_s = np.array(data["snn_steer"])
+        pd_s = np.array(data["pd_steer"])
+        
+        mae = np.mean(np.abs(snn_s - pd_s))
+        
+        # Correlation (handle constant arrays)
+        if np.std(pd_s) > 1e-6 and np.std(snn_s) > 1e-6:
+            corr = np.corrcoef(pd_s, snn_s)[0, 1]
+        else:
+            corr = 1.0 if np.allclose(pd_s, snn_s) else 0.0
+            
+        # Sign agreement (both positive, both negative, or both near zero)
+        sign_agree = np.mean((snn_s * pd_s) >= 0)
+        
+        results["regimes"][regime] = {
+            "steer_mae": float(mae),
+            "steer_corr": float(corr),
+            "sign_agreement": float(sign_agree),
+            "samples": len(snn_s)
+        }
+        
+        print(f"{regime:<25} | {mae:<10.4f} | {corr:<10.4f} | {sign_agree:<10.2%} | {len(snn_s)}")
 
-def agreement_metrics(policy_fn, states, ref_fn=pd_steer, deadband=0.05):
-    """Compare steering of `policy_fn` with the reference over `states`."""
-    a = np.array([policy_fn(s) for s in states]); r = np.array([ref_fn(s) for s in states])
-    out = {"n_states": len(states), "mae": float(np.mean(np.abs(a - r))),
-           "correlation": float(np.corrcoef(a, r)[0, 1]) if a.std() > 1e-9 and r.std() > 1e-9 else float("nan"),
-           "sign_agreement": float(np.mean(np.sign(a[np.abs(r) > deadband]) == np.sign(r[np.abs(r) > deadband]))) if np.any(np.abs(r) > deadband) else float("nan"),
-           "by_regime": []}
-    for name, lo, hi in REGIMES:
-        m = (np.abs(states[:, 0]) >= lo) & (np.abs(states[:, 0]) < hi)
-        out["by_regime"].append({"regime": name, "n": int(m.sum()), "mae": float(np.mean(np.abs(a[m] - r[m]))) if m.any() else None})
-    return out
+    print("-" * 70)
+    print(f"Total falls: {falls}/{a.episodes} ({falls/a.episodes:.0%})")
 
-
-def snn_policy_fn(checkpoint):
-    import torch                                     # lazy import
-    from snn_policy import SpikingActor
-    net = SpikingActor(obs_dim=5, action_dim=2, hidden_dim=64)
-    net.load_state_dict(torch.load(checkpoint, map_location="cpu")); net.eval()
-    state = {}
-    def f(obs):
-        if not state:
-            state.update(m1=net.lif1.init_leaky(), m2=net.lif2.init_leaky(), mo=net.lif_out.init_leaky())
-        with torch.no_grad():
-            val, state["m1"], state["m2"], state["mo"], *_ = net(torch.FloatTensor(obs).unsqueeze(0), state["m1"], state["m2"], state["mo"])
-        return float(torch.tanh(val)[0, 0])
-    return f
-
+    # Save audit
+    log = AuditLog("explain_snn_vs_pd", {"episodes": a.episodes, "gust": a.gust, "seed": a.seed})
+    log.add_result(results=results)
+    print("\naudit record:", log.save())
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--checkpoint", default="models/snn_actor.pt")
-    ap.add_argument("--episodes", type=int, default=10)
-    a = ap.parse_args()
-    if not os.path.exists(a.checkpoint):
-        sys.exit(f"No checkpoint at {a.checkpoint}. Train the SNN first (train_and_eval_snn.py now saves it).")
-    states = collect_states(a.episodes)
-    res = agreement_metrics(snn_policy_fn(a.checkpoint), states)
-    log = AuditLog("explain_snn_vs_pd", {"checkpoint": a.checkpoint, "episodes": a.episodes}); log.add_result(**res)
-    print(f"SNN vs PD on {res['n_states']} states: MAE={res['mae']:.3f} corr={res['correlation']:.3f} sign agreement={res['sign_agreement']:.1%}")
-    for r in res["by_regime"]:
-        print(f"  {r['regime']:14s} n={r['n']:6d} MAE={r['mae']}")
-    print("audit record:", log.save())
+    main()

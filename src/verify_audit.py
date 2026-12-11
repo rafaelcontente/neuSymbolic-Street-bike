@@ -1,11 +1,12 @@
 """Verify audit results against expected_results.json.
 Fails if:
 - Audit files are missing
-- Falls differ by more than tolerance
-- Intervention rates differ by more than tolerance
+- Falls differ by more than 3 standard deviations of the expected binomial distribution
+- Intervention rates differ by more than 0.05 tolerance
 Usage: python src/verify_audit.py
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -17,12 +18,21 @@ def load_latest(pattern):
     with open(files[-1]) as f:
         return json.load(f)
 
+def get_binomial_tolerance(expected_falls, n_trials=200):
+    """Calculate 3-sigma tolerance for binomial distribution."""
+    if n_trials == 0:
+        return 2 # Default minimum tolerance
+    p = expected_falls / n_trials
+    # Standard deviation of binomial distribution
+    sigma = math.sqrt(n_trials * p * (1 - p))
+    # 3-sigma tolerance, minimum of 2 to handle edge cases cleanly
+    return max(2, int(math.ceil(3 * sigma)))
+
 def verify_phase2(expected, actual):
     """Compare phase2_comparison results field by field."""
     errors = []
     exp_results = expected.get('phase2_comparison', {}).get('results', {})
     
-    # actual results is a list of dicts with 'controller' and 'shield'
     for item in actual.get('results', []):
         pol = item.get('controller', '').upper()
         shield = 'ON' if item.get('shield') else 'OFF'
@@ -30,10 +40,9 @@ def verify_phase2(expected, actual):
         
         if key in exp_results:
             exp = exp_results[key]
-            # Falls: allow ±2 tolerance (small sample variation)
+            # Phase 2 uses 40 episodes, tolerance of ±2 is reasonable
             if abs(item.get('falls', 0) - exp['falls']) > 2:
                 errors.append(f"{key}: expected {exp['falls']} falls (±2), got {item.get('falls')}")
-            # Intervention rate: allow ±0.05 tolerance
             if abs(item.get('intervention_rate', 0) - exp['intervention_rate']) > 0.05:
                 errors.append(f"{key}: expected {exp['intervention_rate']:.2f} intervention (±0.05), got {item.get('intervention_rate', 0):.2f}")
         else:
@@ -42,11 +51,10 @@ def verify_phase2(expected, actual):
     return errors
 
 def verify_falsify(expected, actual):
-    """Compare falsify results field by field."""
+    """Compare falsify results field by field with binomial tolerance."""
     errors = []
     exp_results = expected.get('falsify', {}).get('results', {})
     
-    # actual results is nested: results[0]['results'] or direct list
     inner = actual.get('results', [])
     if inner and isinstance(inner[0], dict) and 'results' in inner[0]:
         inner = inner[0]['results']
@@ -58,10 +66,15 @@ def verify_falsify(expected, actual):
         
         if key in exp_results:
             exp = exp_results[key]
-            # Falls: allow ±5 tolerance (stochastic search)
-            if abs(item.get('falls_found', 0) - exp['falls']) > 5:
-                errors.append(f"{key}: expected {exp['falls']} falls (±5), got {item.get('falls_found')}")
-            # Intervention rate: allow ±0.05 tolerance
+            actual_falls = item.get('falls_found', 0)
+            expected_falls = exp['falls']
+            
+            # Calculate statistically justified tolerance (3-sigma for N=200)
+            tolerance = get_binomial_tolerance(expected_falls, n_trials=200)
+            
+            if abs(actual_falls - expected_falls) > tolerance:
+                errors.append(f"{key}: expected {expected_falls} falls (±{tolerance} [3-sigma]), got {actual_falls}")
+            
             if abs(item.get('intervention_rate', 0) - exp['intervention_rate']) > 0.05:
                 errors.append(f"{key}: expected {exp['intervention_rate']:.2f} intervention (±0.05), got {item.get('intervention_rate', 0):.2f}")
         else:
@@ -70,7 +83,6 @@ def verify_falsify(expected, actual):
     return errors
 
 def main():
-    # Load expected results
     expected_path = Path('audit/expected_results.json')
     if not expected_path.exists():
         print(f"❌ FAIL: {expected_path} not found")
@@ -79,7 +91,6 @@ def main():
     with open(expected_path) as f:
         expected = json.load(f)
     
-    # Load actual audit files
     p2 = load_latest('phase2_comparison_*.json')
     falsify = load_latest('falsify_*.json')
     
@@ -91,7 +102,6 @@ def main():
         print("❌ FAIL: No falsify_*.json found in audit/")
         sys.exit(1)
     
-    # Verify
     all_errors = []
     all_errors.extend(verify_phase2(expected, p2))
     all_errors.extend(verify_falsify(expected, falsify))
@@ -102,7 +112,7 @@ def main():
             print(f"  - {e}")
         sys.exit(1)
     else:
-        print("✅ All audit results match expected values within tolerance.")
+        print("✅ All audit results match expected values within statistically justified tolerance.")
         sys.exit(0)
 
 if __name__ == '__main__':

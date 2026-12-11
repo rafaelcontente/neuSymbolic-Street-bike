@@ -17,3 +17,5 @@ models/snn_actor_*_backup.pt
 models/snn_actor_*_norm.pt
 models/snn_actor_*_longer.pt
 models/snn_actor_*_robust.pt
+figures/*.png
+!figures/*.pdf

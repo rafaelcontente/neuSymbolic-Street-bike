@@ -11,5 +11,5 @@ build/
 logs/
 trajectory.json
 sim/moto_sim
-audit/
+audit/*
 !audit/.gitkeep

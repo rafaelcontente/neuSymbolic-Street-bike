@@ -1,0 +1,13 @@
+{
+  "description": "SHA-256 hashes of model checkpoints for reproducibility verification",
+  "models": {
+    "models/snn_actor.pt": "9a974559a884146a58a0f106b113ff2d5abf5f5b0969398cc2acce7822d30f39",
+    "models/snn_actor_adversarial.pt": "9a974559a884146a58a0f106b113ff2d5abf5f5b0969398cc2acce7822d30f39",
+    "models/sac_street_bike.zip": "3bc4a93158f356afcfd06afec176b781f96fcde317398f5e5d278e01a2d0279e"
+  },
+  "notes": {
+    "snn_actor.pt": "Adversarial SNN (80 N\u00b7m gusts during training)",
+    "snn_actor_adversarial.pt": "Same as snn_actor.pt (backup)",
+    "sac_street_bike.zip": "Download from GitHub Release v1.0"
+  }
+}

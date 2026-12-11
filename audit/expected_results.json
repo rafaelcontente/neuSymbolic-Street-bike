@@ -1,0 +1,76 @@
+{
+  "phase2_comparison": {
+    "speed": 3.5,
+    "episodes": 40,
+    "results": {
+      "PD_shield_OFF": {
+        "falls": 0,
+        "reward": 988.6,
+        "intervention_rate": 0.0
+      },
+      "PD_shield_ON": {
+        "falls": 0,
+        "reward": 988.6,
+        "intervention_rate": 0.0
+      },
+      "SAC_shield_OFF": {
+        "falls": 0,
+        "reward": 993.1,
+        "intervention_rate": 0.0
+      },
+      "SAC_shield_ON": {
+        "falls": 0,
+        "reward": 994.2,
+        "intervention_rate": 0.21
+      },
+      "SNN_shield_OFF": {
+        "falls": 0,
+        "reward": 987.3,
+        "intervention_rate": 0.0
+      },
+      "SNN_shield_ON": {
+        "falls": 0,
+        "reward": 987.3,
+        "intervention_rate": 0.0
+      }
+    }
+  },
+  "falsify": {
+    "budget": 100,
+    "vmin": 3.5,
+    "mumin": 0.7,
+    "gust": 80,
+    "results": {
+      "pd_shield_OFF": {
+        "falls": 0,
+        "min_margin": 9.9,
+        "intervention_rate": 0.0
+      },
+      "pd_shield_ON": {
+        "falls": 0,
+        "min_margin": 0.562,
+        "intervention_rate": 0.33
+      },
+      "sac_shield_OFF": {
+        "falls": 0,
+        "min_margin": 9.9,
+        "intervention_rate": 0.0
+      },
+      "sac_shield_ON": {
+        "falls": 0,
+        "min_margin": 0.553,
+        "intervention_rate": 0.18
+      },
+      "snn_shield_OFF": {
+        "falls": 66,
+        "min_margin": 9.9,
+        "intervention_rate": 0.0
+      },
+      "snn_shield_ON": {
+        "falls": 0,
+        "min_margin": 0.517,
+        "intervention_rate": 0.39
+      }
+    }
+  }
+}

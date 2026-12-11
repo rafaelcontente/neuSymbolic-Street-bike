@@ -62,14 +62,14 @@
         "intervention_rate": 0.18
       },
       "snn_shield_OFF": {
-        "falls": 66,
-        "min_margin": 9.9,
+        "falls": 112,
+        "min_margin": -0.8900457620620728,
         "intervention_rate": 0.0
       },
       "snn_shield_ON": {
         "falls": 0,
-        "min_margin": 0.517,
-        "intervention_rate": 0.39
+        "min_margin": 0.6602668166160583,
+        "intervention_rate": 0.435905
       }
     }
   }

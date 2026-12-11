@@ -29,10 +29,10 @@ ENVELOPE = {
     "mu": (0.7, 1.1),
     "speed": (3.5, 4.5),
     "init_roll": (-0.05, 0.05),
-    "gust_peak": (0.0, 120.0),
+    "gust_peak": (0.0, 80.0),
     "gust_dur": (0.05, 0.5),
     "gust_start": (0.0, 4.5),
-    "n_gusts": (0, 5),
+    "n_gusts": (0, 3),
 }
 
 # ---------------------------------------------------------------------------
@@ -69,7 +69,8 @@ def standin_action(kind, o):
         drive = np.clip(50.0 * (3.5 - o[4]) / 200.0, -1.0, 1.0)
         return np.array([steer, drive], dtype=np.float32)
     if kind == 'aleatória':
-        return np.array([np.random.uniform(-1, 1), np.random.uniform(-1, 1)], dtype=np.float32)
+        rng = np.random.default_rng()
+        return np.array([rng.uniform(-1, 1), rng.uniform(-1, 1)], dtype=np.float32)
     raise ValueError(f'unknown stand-in policy: {kind}')
 
 
@@ -79,13 +80,13 @@ def standin_action(kind, o):
 DIM = 13   # mass_scale, mu, speed, init_roll, gust_peak, gust_dur, gust_start, n_gusts, + 5 reserved
 
 
-def decode(x):
-    """Decode a unit-cube point into environment parameters using ENVELOPE."""
+def decode(x, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0):
+    """Decode a unit-cube point into environment parameters using ENVELOPE, respecting CLI bounds."""
     mass_scale = ENVELOPE["mass_scale"][0] + x[0] * (ENVELOPE["mass_scale"][1] - ENVELOPE["mass_scale"][0])
-    mu = ENVELOPE["mu"][0] + x[1] * (ENVELOPE["mu"][1] - ENVELOPE["mu"][0])
-    speed = ENVELOPE["speed"][0] + x[2] * (ENVELOPE["speed"][1] - ENVELOPE["speed"][0])
+    mu = mumin + x[1] * (mumax - mumin)
+    speed = vmin + x[2] * (vmax - vmin)
     init_roll = ENVELOPE["init_roll"][0] + x[3] * (ENVELOPE["init_roll"][1] - ENVELOPE["init_roll"][0])
-    gust_peak = ENVELOPE["gust_peak"][0] + x[4] * (ENVELOPE["gust_peak"][1] - ENVELOPE["gust_peak"][0])
+    gust_peak = x[4] * gust_max  # 0 to gust_max
     gust_dur = ENVELOPE["gust_dur"][0] + x[5] * (ENVELOPE["gust_dur"][1] - ENVELOPE["gust_dur"][0])
     gust_start = ENVELOPE["gust_start"][0] + x[6] * (ENVELOPE["gust_start"][1] - ENVELOPE["gust_start"][0])
     n_gusts = int(round(ENVELOPE["n_gusts"][0] + x[7] * (ENVELOPE["n_gusts"][1] - ENVELOPE["n_gusts"][0])))
@@ -93,7 +94,7 @@ def decode(x):
                 gust_peak=gust_peak, gust_dur=gust_dur, gust_start=gust_start, n_gusts=n_gusts)
 
 
-def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=120.0):
+def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0, rng=None):
     """Run one episode; return (min_margin, fell, n_interventions, n_steps)."""
     env = StreetBikeEnv(target_vel=params['speed'])
     shield = STLSafetyShield(margin=margin, hold=hold) if use_shield else None
@@ -104,7 +105,7 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
     if ctrl:
         ctrl.reset()
 
-    rng = np.random.default_rng()
+    rng = rng if rng is not None else np.random.default_rng()
     obs, _ = env.reset(seed=int(rng.integers(0, 2**31)),
                        options={'mass_scale': params['mass_scale'],
                                 'mu': params['mu'],
@@ -135,7 +136,8 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
                 g_start = int((params['gust_start'] + g * 0.5) / dt)
                 g_end = g_start + int(params['gust_dur'] / dt)
                 if g_start <= t < g_end:
-                    env.external_roll_torque = lambda _t, _p=params['gust_peak']: _p
+                    sign = 1.0 if rng.random() > 0.5 else -1.0
+                    env.external_roll_torque = lambda _t, _p=params['gust_peak'], _s=sign: _s * _p
                     break
             else:
                 env.external_roll_torque = None
@@ -145,14 +147,13 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
         obs, _, te, tr, _ = env.step(a)
         t += 1
 
-        # Track margin
-        if shield is not None:
-            roll = obs[0]
-            roll_rate = obs[1]
-            predicted = abs(roll + 0.2 * roll_rate)
-            m = margin - predicted
-            if m < min_margin:
-                min_margin = m
+        # Track margin (always, not just with shield)
+        roll = obs[0]
+        roll_rate = obs[1]
+        predicted = abs(roll + 0.2 * roll_rate)
+        m = margin - predicted
+        if m < min_margin:
+            min_margin = m
 
         if te or tr:
             fell = te
@@ -172,9 +173,9 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
 
     def evaluate(x):
         nonlocal best_x, best_m, evals, total_int
-        p = decode(x)
+        p = decode(x, vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max)
         m, fell, nint, nsteps = simulate(p, policy_kind, use_shield, hold=hold,
-                                         vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max)
+                                         vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max, rng=rng)
         evals += 1
         total_int[0] += nint
         total_int[1] += nsteps
@@ -184,10 +185,12 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
             found.append({'params': p, 'min_margin': m, 'eval': evals})
             if archive_dir:
                 os.makedirs(archive_dir, exist_ok=True)
-                fname = os.path.join(archive_dir, f"ce_{policy_kind}_eval{evals}.json")
+                shield_tag = "on" if use_shield else "off"
+                fname = os.path.join(archive_dir, f"ce_{policy_kind}_{shield_tag}_eval{evals}.json")
                 with open(fname, 'w') as f:
-                    json.dump({'params': p, 'min_margin': m, 'eval': evals,
-                               'policy': policy_kind, 'shield': use_shield}, f)
+                    json.dump({'params': {k: float(v) if isinstance(v, (float, int)) else v for k, v in p.items()},
+                               'min_margin': float(m), 'eval': int(evals),
+                               'policy': policy_kind, 'shield': bool(use_shield)}, f)
 
     for _ in range(budget):
         x = rng.random(DIM)
@@ -198,10 +201,15 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
             x2 = np.clip(x2, 0, 1)
             evaluate(x2)
 
-    return {'policy': policy_kind, 'shield': use_shield, 'budget': budget, 'seed': seed,
-            'evaluations': evals, 'falls_found': len(found), 'min_margin_rad': float(best_m),
-            'worst_params': decode(best_x) if best_x is not None else None,
-            'intervention_rate': total_int[0] / max(1, total_int[1]),
+    # Ensure all numpy types are converted to native Python types
+    worst = decode(best_x, vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max) if best_x is not None else None
+    if worst:
+        worst = {k: float(v) if isinstance(v, (float, int)) else int(v) if isinstance(v, (int,)) else v for k, v in worst.items()}
+    
+    return {'policy': policy_kind, 'shield': bool(use_shield), 'budget': int(budget), 'seed': int(seed),
+            'evaluations': int(evals), 'falls_found': int(len(found)), 'min_margin_rad': float(best_m),
+            'worst_params': worst,
+            'intervention_rate': float(total_int[0]) / max(1, int(total_int[1])),
             'counterexamples': found}
 
 

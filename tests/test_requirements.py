@@ -17,14 +17,14 @@ def supported_envelope(monkeypatch):
     """Declared supported envelope for R1/R2 (see spec/requirements.md)."""
     monkeypatch.setitem(falsify.ENVELOPE, "speed", (3.5, 4.5))
     monkeypatch.setitem(falsify.ENVELOPE, "mu", (0.7, 1.1))
-    monkeypatch.setitem(falsify.ENVELOPE, "gust_peak_nm", 80.0)
+    monkeypatch.setitem(falsify.ENVELOPE, "gust_peak", (0.0, 80.0))
 
 
 @pytest.mark.req("R1")
-@pytest.mark.parametrize("kind", ["zero", "pd_fraco", "aleatória"])
+@pytest.mark.parametrize("kind", ["zero", "pd_weak", "random"])
 def test_r1_no_counterexample_in_supported_envelope(kind, supported_envelope, tmp_path):
     r = falsify.search(kind, True, budget=40, seed=11, archive_dir=str(tmp_path))
-    assert r["falls_found"] == 0, f"counterexamples archived in {tmp_path}: {r['archived']}"
+    assert r["falls_found"] == 0, f"counterexamples found in {tmp_path}"
     assert r["min_margin_rad"] > 0.1
 
 

@@ -4,7 +4,7 @@ to find counterexamples where the shield fails.
 
 Usage (repo root):
   python src/falsify.py [--budget 300] [--vmin 3.5] [--vmax 4.5] [--mumin 0.7] [--gust 80]
-                        [--shield-only] [--seed 1] [--policies zero pd_fraco aleatória snn sac]
+                        [--shield-only] [--seed 1] [--policies zero pd_weak random snn sac]
                         [--replay audit/counterexamples/<file>.json]
 """
 import argparse
@@ -60,7 +60,7 @@ def standin_action(kind, o):
     """Return a 2-D action for a stand-in policy."""
     if kind == 'zero':
         return np.array([0.0, 0.0], dtype=np.float32)
-    if kind == 'pd_fraco':
+    if kind == 'pd_weak':
         steer = np.clip(-(15.0 * o[0] + 5.0 * o[1]) / 10.0, -1.0, 1.0)
         drive = np.clip(50.0 * (3.5 - o[4]) / 200.0, -1.0, 1.0)
         return np.array([steer, drive], dtype=np.float32)
@@ -68,7 +68,7 @@ def standin_action(kind, o):
         steer = np.clip(-(15.0 * o[0] + 20.0 * o[1]) / 10.0, -1.0, 1.0)
         drive = np.clip(50.0 * (3.5 - o[4]) / 200.0, -1.0, 1.0)
         return np.array([steer, drive], dtype=np.float32)
-    if kind == 'aleatória':
+    if kind == 'random':
         rng = np.random.default_rng()
         return np.array([rng.uniform(-1, 1), rng.uniform(-1, 1)], dtype=np.float32)
     raise ValueError(f'unknown stand-in policy: {kind}')
@@ -216,11 +216,13 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
 # ---------------------------------------------------------------------------
 # Replay
 # ---------------------------------------------------------------------------
-def replay(path, use_shield=True, hold=0.3):
+def replay(path, hold=0.3):
+    """Replay a counterexample JSON. Reads shield state from the file."""
     with open(path) as f:
         rec = json.load(f)
     p = rec['params']
     kind = rec.get('policy', 'zero')
+    use_shield = rec.get('shield', True) # Read shield state from file
     m, fell, nint, nsteps = simulate(p, kind, use_shield, hold=hold)
     print(f"replay {os.path.basename(path)}: policy={kind} shield={'ON' if use_shield else 'OFF'} "
           f"margin={m:+.3f} fell={fell} interventions={nint}/{nsteps}")
@@ -237,10 +239,10 @@ def main(argv=None):
     ap.add_argument("--vmax", type=float, default=4.5)
     ap.add_argument("--mumin", type=float, default=0.7)
     ap.add_argument("--mumax", type=float, default=1.1)
-    ap.add_argument("--gust", type=float, default=80.0, help="max gust peak (N·m)")
-    ap.add_argument("--shield-only", action="store_true", help="only run with shield ON")
+    ap.add_argument("--gust", type=float, default=80.0, help="maximum gust peak (N·m)")
+    ap.add_argument("--shield-only", action="store_true", help="only run with shield enabled")
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--policies", nargs="+", default=["zero", "pd_fraco", "aleatória"],
+    ap.add_argument("--policies", nargs="+", default=["zero", "pd_weak", "random"],
                     help="policies to falsify (stand-in or learned: snn, sac)")
     ap.add_argument("--replay", default=None, help="replay a counterexample JSON")
     ap.add_argument("--archive", default="audit/counterexamples")

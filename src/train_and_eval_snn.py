@@ -15,17 +15,30 @@ from evaluation import evaluate, fmt, log_results
 from snn_policy import SpikingActor
 
 
-def rollout(env, teacher, student, use_student, noise, rng, seed):
+def rollout(env, teacher, student, use_student, noise, rng, seed, adversarial_gust_nm=0.0):
     """One episode; returns (observations, teacher actions). Executed action = student's (DAgger) or teacher + noise."""
     obs, _ = env.reset(seed=seed)
     teacher.reset(); student.reset()
     O, A, done = [], [], False
+    # Adversarial gust injection (uses the external_roll_torque hook)
+    gust_start = rng.integers(50, 150) if adversarial_gust_nm > 0 else -1
+    gust_duration = 20  # ~0.1s at 5ms/step
+    gust_sign = 1 if rng.random() > 0.5 else -1
+    step_count = 0
+
     while not done:
         t_act = teacher.act(obs)
         O.append(obs.copy()); A.append(t_act.copy())
         a = student.act(obs) if use_student else np.clip(t_act + rng.normal(0, noise, 2), -1, 1).astype(np.float32)
+        
+        if adversarial_gust_nm > 0 and gust_start <= step_count < gust_start + gust_duration:
+            env.external_roll_torque = lambda t: adversarial_gust_nm * gust_sign
+        else:
+            env.external_roll_torque = None
+            
         obs, _, te, tr, _ = env.step(a)
         done = te or tr
+        step_count += 1
     return np.array(O, np.float32), np.array(A, np.float32)
 
 
@@ -54,12 +67,12 @@ def fit(net, data, steps, lr, seg=50, burn=10, batch=32, w=(100.0, 10.0), rng=No
     return last
 
 
-def train_bc(net, teacher, speed, episodes, seed, rounds=4, fit_steps=300, lr=2e-3, noise=0.3, val_seeds=tuple(range(7000, 7008))):
+def train_bc(net, teacher, speed, episodes, seed, rounds=4, fit_steps=300, lr=2e-3, noise=0.3, val_seeds=tuple(range(7000, 7008)), adversarial_gust_nm=0.0):
     env, rng, student = StreetBikeEnv(target_vel=speed), np.random.default_rng(seed), SNNController(net)
     per_round, data, hist, best = max(2, episodes // rounds), [], [], None
     for r in range(rounds):
         net.eval()
-        new = [rollout(env, teacher, student, r > 0, noise, rng, seed * 100000 + r * 1000 + e) for e in range(per_round)]
+        new = [rollout(env, teacher, student, r > 0, noise, rng, seed * 100000 + r * 1000 + e, adversarial_gust_nm) for e in range(per_round)]
         data += new
         loss = fit(net, data, fit_steps, lr, rng=rng)
         val = evaluate(student, speed, list(val_seeds), False)
@@ -81,6 +94,7 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--init", default=None, help="continue from an existing checkpoint")
     ap.add_argument("--out", default="models/snn_actor.pt")
+    ap.add_argument("--adversarial-gust", type=float, default=0.0, help="Inject N·m roll torque gusts during training rollouts (0.0 = disabled)")
     ap.add_argument("--eval-episodes", type=int, default=20)
     ap.add_argument("--rounds", type=int, default=4)
     ap.add_argument("--fit-steps", type=int, default=300)
@@ -95,7 +109,7 @@ def main(argv=None):
     if a.init:
         net.load_state_dict(torch.load(a.init, map_location="cpu"))
     print(f"Distilling teacher={a.teacher} into the SNN at {a.speed} m/s ({a.episodes} episodes)...")
-    hist = train_bc(net, teacher, a.speed, a.episodes, a.seed, rounds=a.rounds, fit_steps=a.fit_steps)
+    hist = train_bc(net, teacher, a.speed, a.episodes, a.seed, rounds=a.rounds, fit_steps=a.fit_steps, adversarial_gust_nm=a.adversarial_gust)
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     torch.save(net.state_dict(), a.out)                                   # used by explain_snn_vs_pd.py, phase2_comparison.py, falsify.py
 

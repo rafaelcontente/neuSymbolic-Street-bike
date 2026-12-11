@@ -1,153 +1,115 @@
-import sys
-import os
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-
-import torch
-import torch.nn as nn
-import torch.optim as optim
+"""Distil a teacher (PD or SAC) into the spiking actor by behaviour cloning (DAgger), save the checkpoint and evaluate it.
+Usage (repo root):
+  python src/train_and_eval_snn.py [--teacher pd|sac] [--speed 3.5] [--episodes 60] [--seed 0] [--rounds 4] [--fit-steps 300]
+Round 0 trains on teacher rollouts (+noise); later rounds execute the student and label with the teacher. After each round the student is
+checked WITHOUT shield on validation seeds and the best round is kept (in our runs DAgger rounds made the student worse, so round 0 won).
+The default teacher is the PD: an untrained SAC is a bad teacher."""
+import argparse, copy, os, sys
 import numpy as np
+import torch
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from audit import AuditLog
 from bike_env import StreetBikeEnv
-from stable_baselines3 import SAC
+from controllers import DEFAULT_SPEED, PDController, SACController, SNNController
+from evaluation import evaluate, fmt, log_results
 from snn_policy import SpikingActor
-from stl_shield import STLSafetyShield
 
-def train_snn_bc(env, sac_model, snn_model, episodes=500):
-    print("🧠 Training Spiking Neural Network (SNN) via Behavioral Cloning from SAC...")
-    optimizer = optim.Adam(snn_model.parameters(), lr=0.005)
-    mse_loss = nn.MSELoss()
-    
-    for ep in range(episodes):
-        obs, _ = env.reset()
-        obs_tensor = torch.FloatTensor(obs).unsqueeze(0)
-        
-        # Initialize membrane potentials
-        mem1 = snn_model.lif1.init_leaky()
-        mem2 = snn_model.lif2.init_leaky()
-        mem_out = snn_model.lif_out.init_leaky()
-        
-        ep_loss = 0
-        steps = 0
-        done = False
-        
-        while not done:
-            # 1. Get target action from the already-trained, stable SAC model
-            sac_action, _ = sac_model.predict(obs, deterministic=True)
-            target_action = torch.FloatTensor(sac_action).unsqueeze(0)
-            
-            # 2. Forward pass through SNN
-            action_val, mem1, mem2, mem_out, spk1, spk2, spk_out = snn_model(
-                obs_tensor, mem1, mem2, mem_out
-            )
-            
-            # CRITICAL FIX: Detach membranes to prevent the computational graph from growing across time steps
-            mem1 = mem1.detach()
-            mem2 = mem2.detach()
-            mem_out = mem_out.detach()
-            
-            # SNN outputs unbounded values; we apply tanh to match SAC's output space [-1, 1]
-            snn_action = torch.tanh(action_val)
-            
-            # 3. Loss: Mean Squared Error between SNN action and SAC target action
-            loss = mse_loss(snn_action, target_action)
-            
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            
-            ep_loss += loss.item()
-            steps += 1
-            
-            # Step environment with SNN action to keep states realistic and diverse
-            action_np = snn_action.detach().numpy()[0]
-            next_obs, reward, terminated, truncated, _ = env.step(action_np)
-            obs_tensor = torch.FloatTensor(next_obs).unsqueeze(0)
-            
-            done = terminated or truncated
-            
-        if ep % 100 == 0:
-            print(f"  Episode {ep} | Mean MSE Loss: {ep_loss/max(1, steps):.4f}")
-            
-    print("✅ SNN Behavioral Cloning Training complete.")
-    return snn_model
 
-def evaluate_snn(env, model, use_shield=False, episodes=20):
-    print("\n📊 Evaluating SNN Policy...")
-    shield = STLSafetyShield() if use_shield else None
-    
-    total_rewards = []
-    violations = 0
-    total_spikes = 0  # Proxy for neuromorphic energy consumption
-    steps_count = 0
+def rollout(env, teacher, student, use_student, noise, rng, seed):
+    """One episode; returns (observations, teacher actions). Executed action = student's (DAgger) or teacher + noise."""
+    obs, _ = env.reset(seed=seed)
+    teacher.reset(); student.reset()
+    O, A, done = [], [], False
+    while not done:
+        t_act = teacher.act(obs)
+        O.append(obs.copy()); A.append(t_act.copy())
+        a = student.act(obs) if use_student else np.clip(t_act + rng.normal(0, noise, 2), -1, 1).astype(np.float32)
+        obs, _, te, tr, _ = env.step(a)
+        done = te or tr
+    return np.array(O, np.float32), np.array(A, np.float32)
 
-    for ep in range(episodes):
-        obs, _ = env.reset()
-        obs_tensor = torch.FloatTensor(obs).unsqueeze(0)
-        
-        mem1 = model.lif1.init_leaky()
-        mem2 = model.lif2.init_leaky()
-        mem_out = model.lif_out.init_leaky()
-        
-        ep_reward = 0
-        done = False
-        
-        while not done:
-            action_val, mem1, mem2, mem_out, spk1, spk2, spk_out = model(
-                obs_tensor, mem1, mem2, mem_out
-            )
-            
-            # Count spikes for energy proxy (sum of all spikes in this timestep)
-            total_spikes += (spk1.sum().item() + spk2.sum().item() + spk_out.sum().item())
-            steps_count += 1
-            
-            action = torch.tanh(action_val).detach().numpy()[0]
-            
-            if use_shield:
-                safe_action, _ = shield.filter_action(obs, action)
-            else:
-                safe_action = action
 
-            next_obs, reward, terminated, truncated, _ = env.step(safe_action)
-            obs_tensor = torch.FloatTensor(next_obs).unsqueeze(0)
-            
-            if abs(next_obs[0]) >= 0.8:
-                violations += 1
-                
-            ep_reward += reward
-            done = terminated or truncated
-            
-        total_rewards.append(ep_reward)
+def fit(net, data, steps, lr, seg=50, burn=10, batch=32, w=(100.0, 10.0), rng=None):
+    """Truncated BPTT on random segments; membranes start at zero like at the start of an episode.
+    The steering error is weighted: teacher actions are small near upright and unweighted MSE lets the net collapse to ~0 steering."""
+    opt = torch.optim.Adam(net.parameters(), lr=lr)
+    W = torch.FloatTensor(w)
+    pool = [(O, A) for O, A in data if len(O) > seg]
+    net.train(); last = 0.0
+    for it in range(steps):
+        idx = rng.integers(0, len(pool), batch)
+        starts = [rng.integers(0, len(pool[i][0]) - seg) for i in idx]
+        X = torch.FloatTensor(np.stack([pool[i][0][s0:s0 + seg] for i, s0 in zip(idx, starts)]))      # (B, T, 5)
+        Y = torch.FloatTensor(np.stack([pool[i][1][s0:s0 + seg] for i, s0 in zip(idx, starts)]))
+        m1, m2, mo = net.lif1.init_leaky(), net.lif2.init_leaky(), net.lif_out.init_leaky()
+        loss = 0.0
+        for t in range(seg):
+            val, m1, m2, mo, *_ = net(X[:, t], m1, m2, mo)
+            if t >= burn:
+                loss = loss + torch.mean(W * (torch.tanh(val) - Y[:, t]) ** 2)
+        loss = loss / (seg - burn)
+        opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(net.parameters(), 5.0); opt.step()
+        last = float(loss.detach())
+    net.eval()
+    return last
 
-    avg_spikes_per_step = total_spikes / max(1, steps_count)
-    print(f"Mean Reward: {np.mean(total_rewards):.2f} | Violations: {violations}")
-    print(f"⚡ Neuromorphic Energy Proxy: {avg_spikes_per_step:.2f} spikes/step")
-    
-    return np.mean(total_rewards), violations, avg_spikes_per_step
+
+def train_bc(net, teacher, speed, episodes, seed, rounds=4, fit_steps=300, lr=2e-3, noise=0.3, val_seeds=tuple(range(7000, 7008))):
+    env, rng, student = StreetBikeEnv(target_vel=speed), np.random.default_rng(seed), SNNController(net)
+    per_round, data, hist, best = max(2, episodes // rounds), [], [], None
+    for r in range(rounds):
+        net.eval()
+        new = [rollout(env, teacher, student, r > 0, noise, rng, seed * 100000 + r * 1000 + e) for e in range(per_round)]
+        data += new
+        loss = fit(net, data, fit_steps, lr, rng=rng)
+        val = evaluate(student, speed, list(val_seeds), False)
+        score = (val["falls"], -val["mean_reward"])
+        print(f"  round {r} ({'student' if r else 'teacher'} rollouts): {len(data)} episodes, loss {loss:.4f}, validation falls {val['falls']}/{len(val_seeds)}, reward {val['mean_reward']:.0f}")
+        if best is None or score < best[0]:
+            best = (score, copy.deepcopy(net.state_dict()), r)
+        hist.append((r, val["falls"], loss))
+    net.load_state_dict(best[1]); net.eval()
+    print(f"  kept round {best[2]} (validation falls {best[0][0]}/{len(val_seeds)})")
+    return hist
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--teacher", choices=["pd", "sac"], default="pd")
+    ap.add_argument("--speed", type=float, default=DEFAULT_SPEED)
+    ap.add_argument("--episodes", type=int, default=60, help="total rollout episodes across DAgger rounds")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--init", default=None, help="continue from an existing checkpoint")
+    ap.add_argument("--out", default="models/snn_actor.pt")
+    ap.add_argument("--eval-episodes", type=int, default=20)
+    ap.add_argument("--rounds", type=int, default=4)
+    ap.add_argument("--fit-steps", type=int, default=300)
+    a = ap.parse_args(argv)
+
+    if a.teacher == "sac":
+        from stable_baselines3 import SAC
+        teacher = SACController(SAC.load("models/sac_street_bike"))
+    else:
+        teacher = PDController(a.speed)
+    net = SpikingActor(obs_dim=5, action_dim=2, hidden_dim=64)
+    if a.init:
+        net.load_state_dict(torch.load(a.init, map_location="cpu"))
+    print(f"Distilling teacher={a.teacher} into the SNN at {a.speed} m/s ({a.episodes} episodes)...")
+    hist = train_bc(net, teacher, a.speed, a.episodes, a.seed, rounds=a.rounds, fit_steps=a.fit_steps)
+    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
+    torch.save(net.state_dict(), a.out)                                   # used by explain_snn_vs_pd.py, phase2_comparison.py, falsify.py
+
+    seeds = list(range(5000, 5000 + a.eval_episodes))                     # not used in training or validation
+    snn = SNNController(net)
+    results = [evaluate(snn, a.speed, seeds, False), evaluate(snn, a.speed, seeds, True)]
+    for r in results:
+        print(fmt(r))
+    log = AuditLog("train_snn", {"teacher": a.teacher, "speed": a.speed, "episodes": a.episodes, "seed": a.seed, "init": a.init, "out": a.out,
+                                 "rounds": a.rounds, "fit_steps": a.fit_steps, "final_loss": hist[-1][2], "val_falls_per_round": [h[1] for h in hist],
+                                 "eval_seeds": [seeds[0], seeds[-1]]})
+    log_results(log, results)
+    print("audit record:", log.save())
+
 
 if __name__ == "__main__":
-    print("🏍️ Loading environment and baseline SAC model...")
-    env = StreetBikeEnv()
-    sac_model = SAC.load("models/sac_street_bike")
-    
-    # obs_dim=5 (roll, roll_rate, steer, steer_rate, vel), action_dim=2 (steer_torque, drive_torque)
-    snn_model = SpikingActor(obs_dim=5, action_dim=2, hidden_dim=64)
-    
-    # 1. Train the SNN to mimic the SAC policy
-    trained_snn = train_snn_bc(env, sac_model, snn_model, episodes=500)
-
-    # Save checkpoint for explainability tooling (src/explain_snn_vs_pd.py)
-    os.makedirs("models", exist_ok=True)
-    torch.save(trained_snn.state_dict(), "models/snn_actor.pt")
-    from audit import AuditLog
-    log = AuditLog("train_snn", {"episodes": 500, "hidden_dim": 64, "teacher": "models/sac_street_bike", "env_speed": env.target_vel})
-    log.add_result(checkpoint="models/snn_actor.pt")
-    print("audit record:", log.save())
-    
-    # 2. Evaluate WITHOUT shield
-    print("\n--- 1. Evaluating SNN (No Shield) ---")
-    evaluate_snn(env, trained_snn, use_shield=False, episodes=20)
-    
-    # 3. Evaluate WITH neurosymbolic shield
-    print("\n--- 2. Evaluating SNN + STL Shield ---")
-    evaluate_snn(env, trained_snn, use_shield=True, episodes=20)
-    
-    print("\n🎉 Neuromorphic evaluation complete! Check the spike metrics above.")
+    main()

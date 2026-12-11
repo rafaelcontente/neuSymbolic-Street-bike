@@ -24,7 +24,7 @@ def policy(kind, rng):
         drive = np.clip(50 * (v - o[4]) / 200, -1, 1)
         if kind == "zero":
             s = 0.0
-        elif kind == "pd_fraco":
+        elif kind == "pd_weak":
             s = np.clip(-(15 * o[0] + 5 * o[1]) / 10, -1, 1)   # repo PD (under-damped)
         else:
             s = rng.uniform(-1, 1)                              # untrained network stand-in
@@ -67,10 +67,10 @@ if __name__ == "__main__":
     ap.add_argument("--speeds", type=float, nargs="+", default=[2.5, 3.5])
     ap.add_argument("--out", default="audit")
     args = ap.parse_args()
-    log = AuditLog("eval_shield", {"episodes": args.episodes, "speeds": args.speeds, "policies": ["zero", "pd_fraco", "aleatória"]}, args.out)
+    log = AuditLog("eval_shield", {"episodes": args.episodes, "speeds": args.speeds, "policies": ["zero", "pd_weak", "random"]}, args.out)
     shields = [("no shield", lambda: None), ("legacy shield", lambda: LegacyShield(0.6)), ("new shield", lambda: STLSafetyShield())]
     for v in args.speeds:
-        for kind in ("zero", "pd_fraco", "aleatória"):
+        for kind in ("zero", "pd_weak", "random"):
             print(f"\nv={v} m/s | policy: {kind}")
             for name, mk in shields:
                 sh = mk()

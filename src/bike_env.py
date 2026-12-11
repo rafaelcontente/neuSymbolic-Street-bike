@@ -32,7 +32,7 @@ class StreetBikeEnv(gym.Env):
         self.fric_geoms = [self.model.geom(n).id for n in ("floor", "rear_wheel_geom", "front_wheel_geom")]
         self.WHEEL_R = 0.30
         self.current_step = 0
-        self.external_roll_torque = None   # callable(t_seconds) -> N·m; sobrepõe a rajada aleatória
+        self.external_roll_torque = None   # callable(t_seconds) -> N·m; overrides the random gust
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -93,7 +93,7 @@ class StreetBikeEnv(gym.Env):
         forward_z = 2.0 * (qy * qz + qw * qx)
         self.data.qfrc_applied[0:3] = np.array([forward_x, forward_y, forward_z]) * drive_act
 
-        # Perturbação lateral (external_roll_torque sobrepõe a rajada aleatória)
+        # Lateral perturbation (external_roll_torque overrides the random gust)
         if self.external_roll_torque is not None:
             self.data.qfrc_applied[4] = self.external_roll_torque(self.current_step * self.model.opt.timestep)
         elif self.np_random.random() < 0.05:

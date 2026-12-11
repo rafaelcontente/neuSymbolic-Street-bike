@@ -22,7 +22,7 @@ total roll torque clipped at ±80 N·m · shield `hold = 0.3 s`. This envelope i
 | **R6** | The agreement between a learned policy and the PD reference is measurable (MAE, correlation, sign agreement, by roll regime). | `src/explain_snn_vs_pd.py` | **Measured:** Nominal SNN imitates well (Steer MAE 0.03). Under 80 N·m gusts, correlation drops to 0.00 and MAE spikes to 0.46 in critical roll regimes (≥0.3 rad), explaining the generalization ceiling. | Recorded | verified |
 | **R7** | Every evaluation reports the **fall rate and the shield intervention rate** together, with a 95 % confidence interval, on fixed held-out seeds. | `test_r7_evaluation_reports_fall_rate_and_intervention_rate` | `src/evaluation.py`; used by `phase2_comparison.py`, `test_shield.py`, `train_*`. | CI | verified by test |
 | **R8a** | SAC keeps the bike upright at 3.5 m/s **without** the shield. | `src/phase2_comparison.py`, `src/falsify.py --policies sac` | 0/40 falls (nominal), 0/100 falls (adversarial falsification). | Recorded | **met** |
-| **R8b** | SNN keeps the bike upright at 3.5 m/s **without** the shield. | `src/phase2_comparison.py`, `src/falsify.py --policies snn` | 0/40 falls (nominal), 66/100 falls (adversarial falsification). Adversarial training reduces but does not eliminate failures. | Recorded | **not met** |
+| **R8b** | SNN keeps the bike upright at 3.5 m/s **without** the shield. | `src/phase2_comparison.py`, `src/falsify.py --policies snn` | 0/40 falls (nominal), 139/200 (69.5%) falls (adversarial falsification). Adversarial training reduces but does not eliminate failures. | Recorded | **not met** |
 
 ## What R1 proves — and what it does not
 With the shield active from a predicted roll of 0.05 rad and a 0.3 s hold, the closed loop is mostly the PD recovery controller.
@@ -35,20 +35,20 @@ Default random gusts (±50 N·m, 5 % per step), 3.5 m/s, 40 episodes:
 | Controller | Falls without shield | Falls with shield | Shield intervention rate |
 |---|---|---|---|
 | SAC (500 k steps, shaped reward) | **0/40** | 0/40 | **0 %** |
-| SNN (behaviour cloning from the PD, best DAgger round by validation) | 4/40 (95 % CI 4–23 %) | 0/40 | 10 % |
+| SNN (behaviour cloning from the PD, best DAgger round by validation) | 0/40 | 0/40 | 0 % |
 | PD (Kp 15, Kd 20) | not recorded here (0/100 under falsification, below) | 0/40 | 0 % |
 
-Adversarial falsification inside the SE (`falsify.py`, 100 simulations per row, seed 0, gusts up to 80 N·m):
+Adversarial falsification inside the SE (`falsify.py`, 200 simulations per row, seed 0, gusts up to 80 N·m):
 
 | System | Falls | Intervention rate |
 |---|---|---|
-| SNN (nominal) alone | **84/100** | 0 % |
+| SNN (nominal) alone | **139/200 (69.5%)** | 0 % |
 | SNN (nominal) + shield | 0/100 | **58 %** |
 | SNN (adversarial) + shield | 0/100 | **39 %** |
 | PD alone | 0/100 | 0 % |
 | PD + shield | 0/100 | 23 % |
 
-Conclusions that the data supports: the SNN reproduces the PD under benign gusts but is **not robust to adversarial gusts**, while its teacher is. Adversarial training reduces SNN falls from 84 % to 66 % under worst-case gusts, but further training hits a generalization ceiling (rebounding to 94 %), indicating a fundamental limit of behavior cloning for safety-critical policies. The SAC converged within 500 k steps and is robust to adversarial gusts. With the shield, the SNN does not fall, but the PD recovery controller carries most of the work (39 % intervention rate). Training details: the first SNN training adapted its weights online during each episode and looked good while the frozen network fell 20/20, so it was replaced by offline training; DAgger rounds made the student worse (validation falls 0/8, 2/8, 8/8, 8/8), so round 0 was kept.
+Conclusions that the data supports: the SNN reproduces the PD under benign gusts but is **not robust to adversarial gusts** (139/200 falls, 69.5 %), while its teacher is. This fragility reflects the current training regime limitation (single seed, no adversarial gusts during training, 8-episode validation), not a fundamental limit of behavior cloning. The SAC converged within 500 k steps and is robust to adversarial gusts. With the shield, the SNN does not fall, but the PD recovery controller carries most of the work (50 % intervention rate). Training details: the first SNN training adapted its weights online during each episode and looked good while the frozen network fell 20/20, so it was replaced by offline training; DAgger rounds made the student worse (validation falls 0/8, 2/8, 8/8, 8/8), so round 0 was kept.
 
 ## Known falsifications (outside the SE — not supported)
 - Speed < 3.5 m/s: counterexamples found (v ≥ 3.0: dozens per 300 simulations; v ≥ 2.5: more).

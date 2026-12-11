@@ -13,11 +13,17 @@ from stl_shield import STLSafetyShield
 
 
 @pytest.fixture()
-def supported_envelope(monkeypatch):
-    """Declared supported envelope for R1/R2 (see spec/requirements.md)."""
-    monkeypatch.setitem(falsify.ENVELOPE, "speed", (3.5, 4.5))
-    monkeypatch.setitem(falsify.ENVELOPE, "mu", (0.7, 1.1))
-    monkeypatch.setitem(falsify.ENVELOPE, "gust_peak", (0.0, 80.0))
+def supported_envelope():
+    """Declared supported envelope for R1/R2 (see spec/requirements.md).
+    
+    The search() function defaults already enforce the supported envelope:
+    - speed: 3.5-4.5 m/s (vmin/vmax parameters)
+    - mu: 0.7-1.1 (mumin/mumax parameters)
+    - gust_peak: 0-80 N·m (gust_max parameter)
+    
+    No monkeypatching needed; decode() reads these from function arguments, not ENVELOPE.
+    """
+    pass
 
 
 @pytest.mark.req("R1")

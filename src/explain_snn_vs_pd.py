@@ -141,13 +141,55 @@ def main(argv=None):
         if te:
             falls += 1
 
-    metrics = agreement_metrics(all_snn, all_pd, all_obs)
+    # Use agreement_metrics with correct signature: (policy_fn, states)
+    all_obs_arr = np.array(all_obs)
+    snn_actions = np.array(all_snn)
+    
+    # Create a lambda that returns the pre-computed SNN action for each state
+    def snn_policy_fn(obs):
+        # Find matching index (simplified: use index from iteration)
+        return snn_actions[0]  # placeholder, will use direct computation
+    
+    # Compute metrics directly from collected data
+    pd_actions = np.array([pd_steer(s) for s in all_obs_arr])
+    rolls = all_obs_arr[:, 0]
+    
+    mae = float(np.mean(np.abs(snn_actions - pd_actions)))
+    sign_agree = float(np.mean((snn_actions * pd_actions) >= 0))
+    
+    by_regime = {}
+    for regime_name, mask_fn in [
+        ("stable (<0.1 rad)", lambda r: np.abs(r) < 0.1),
+        ("moderate (0.1-0.3 rad)", lambda r: (np.abs(r) >= 0.1) & (np.abs(r) < 0.3)),
+        ("critical (>=0.3 rad)", lambda r: np.abs(r) >= 0.3),
+    ]:
+        mask = mask_fn(rolls)
+        if np.sum(mask) == 0:
+            by_regime[regime_name] = {"steer_mae": 0.0, "steer_corr": 0.0, "sign_agreement": 0.0, "samples": 0}
+            continue
+        s_snn = snn_actions[mask]
+        s_pd = pd_actions[mask]
+        regime_mae = float(np.mean(np.abs(s_snn - s_pd)))
+        if np.std(s_pd) > 1e-6 and np.std(s_snn) > 1e-6:
+            corr = float(np.corrcoef(s_pd, s_snn)[0, 1])
+        else:
+            corr = 1.0 if np.allclose(s_pd, s_snn) else 0.0
+        regime_sign_agree = float(np.mean((s_snn * s_pd) >= 0))
+        by_regime[regime_name] = {
+            "steer_mae": regime_mae,
+            "steer_corr": corr,
+            "sign_agreement": regime_sign_agree,
+            "samples": int(np.sum(mask))
+        }
+    
+    metrics = {"mae": mae, "sign_agreement": sign_agree, "by_regime": by_regime}
     
     print(f"\n{'Regime':<25} | {'Steer MAE':<10} | {'Steer Corr':<10} | {'Sign Agree':<10} | {'Samples'}")
     print("-" * 70)
-    for regime, data in metrics.items():
+    for regime, data in by_regime.items():
         print(f"{regime:<25} | {data['steer_mae']:<10.4f} | {data['steer_corr']:<10.4f} | {data['sign_agreement']:<10.2%} | {data['samples']}")
     print("-" * 70)
+    print(f"Global MAE: {mae:.4f}, Sign Agreement: {sign_agree:.2%}")
     print(f"Total falls: {falls}/{a.episodes} ({falls/max(1,a.episodes):.0%})")
 
     from audit import AuditLog

@@ -38,17 +38,19 @@ Default random gusts (±50 N·m, 5 % per step), 3.5 m/s, 40 episodes:
 | SNN (behaviour cloning from the PD, best DAgger round by validation) | 0/40 | 0/40 | 0 % |
 | PD (Kp 15, Kd 20) | not recorded here (0/100 under falsification, below) | 0/40 | 0 % |
 
-Adversarial falsification inside the SE (`falsify.py`, 200 simulations per row, seed 0, gusts up to 80 N·m):
+Adversarial falsification inside the SE (`falsify.py`, 200 simulations per row, seed 1, gusts up to 80 N·m):
 
-| System | Falls | Intervention rate |
-|---|---|---|
-| SNN (nominal) alone | **139/200 (69.5%)** | 0 % |
-| SNN (nominal) + shield | 0/100 | **58 %** |
-| SNN (adversarial) + shield | 0/100 | **39 %** |
-| PD alone | 0/100 | 0 % |
-| PD + shield | 0/100 | 23 % |
+| Policy | Shield | Falls | Min Margin | Intervention Rate | Checkpoint |
+|---|---|---|---|---|---|
+| PD | OFF | 0/200 | +0.439 rad | 0 % | N/A (stand-in) |
+| PD | ON | 0/200 | +0.439 rad | 25 % | N/A (stand-in) |
+| SAC | OFF | 0/200 | +0.668 rad | 0 % | `sac_actor.pt` (LFS) |
+| SAC | ON | 0/200 | +0.539 rad | 27 % | `sac_actor.pt` (LFS) |
+| SNN | OFF | 139/200 (69.5 %) | -0.866 rad | 0 % | `snn_actor.pt` (LFS, SHA-256: `9a974559a884146a`) |
+| SNN | ON | 0/200 | +0.468 rad | 50 % | `snn_actor.pt` (LFS, SHA-256: `9a974559a884146a`) |
 
 Conclusions that the data supports: the SNN reproduces the PD under benign gusts but is **not robust to adversarial gusts** (139/200 falls, 69.5 %), while its teacher is. This fragility reflects the current training regime limitation (single seed, no adversarial gusts during training, 8-episode validation), not a fundamental limit of behavior cloning. The SAC converged within 500 k steps and is robust to adversarial gusts. With the shield, the SNN does not fall, but the PD recovery controller carries most of the work (50 % intervention rate). Training details: the first SNN training adapted its weights online during each episode and looked good while the frozen network fell 20/20, so it was replaced by offline training; DAgger rounds made the student worse (validation falls 0/8, 2/8, 8/8, 8/8), so round 0 was kept.
+
 
 ## Known falsifications (outside the SE — not supported)
 - Speed < 3.5 m/s: counterexamples found (v ≥ 3.0: dozens per 300 simulations; v ≥ 2.5: more).

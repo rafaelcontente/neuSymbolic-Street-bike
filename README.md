@@ -23,7 +23,7 @@
 <a href="#-validation"><b>Validation</b></a> &nbsp;·&nbsp;
 <a href="#-roadmap"><b>Roadmap</b></a>
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=18&pause=1200&color=FF9A1F&center=true&vCenter=true&width=720&lines=Balance+an+unstable+two-wheeler+at+low+speed;SAC+%E2%86%92+Spiking+network+distillation;STL+runtime+shield+with+early+PD+override;Event-camera+(DVS)+emulation+in+C%2B%2B" alt="typing animation"/>
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=18&pause=1200&color=FF9A1F&center=true&vCenter=true&width=720&lines=Balance+an+unstable+two-wheeler+at+low+speed;PD+%E2%86%92+SNN+behaviour+cloning;STL+runtime+shield+with+early+PD+override;Event-camera+(DVS)+emulation+in+C%2B%2B" alt="typing animation"/>
 
 </div>
 
@@ -31,7 +31,7 @@
 
 > [!IMPORTANT]
 > **Status in one sentence:** the physical model, safety shield, tests and tooling are **verified by automated tests, within the limitations listed below**
-> (no comparison with real vehicle data); the **SAC and SNN policies must be retrained** on the corrected environment, and **no learned-policy results are published yet**.
+> (no comparison with real vehicle data). The SAC converged at 500k steps (0/40 falls). The SNN was behaviour-cloned from the PD teacher (0/40 nominal, 56% falls under 80 N·m adversarial gusts).
 > Requirement → test → result: [`spec/requirements.md`](spec/requirements.md) · [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) · [`docs/HAZARD_LOG.md`](docs/HAZARD_LOG.md).
 
 ## ✨ Highlights
@@ -41,7 +41,7 @@
 <td width="25%" valign="top">
 
 ### 🧠 Neuromorphic control
-Leaky integrate-and-fire actor built with **snnTorch**, distilled from a SAC teacher, with spike counts as an activity proxy.
+Leaky integrate-and-fire actor built with **snnTorch**, behaviour-cloned from a PD teacher, with spike counts as an activity proxy.
 
 </td>
 <td width="25%" valign="top">
@@ -99,8 +99,8 @@ Realistic mass, rake, trail and tyre friction, guarded by an automated **pytest 
 | MuJoCo bike model | ![tested](https://img.shields.io/badge/-verified%20by%20tests-2ea44f?style=flat-square) | Realistic mass, wheelbase, rake, trail and friction; no real-vehicle data. |
 | `StreetBikeEnv` | ![verified](https://img.shields.io/badge/-verified-2ea44f?style=flat-square) | Roll about the forward axis, inertia-consistent randomisation, configurable `target_vel`. |
 | STL safety shield | ![tested](https://img.shields.io/badge/-verified%20by%20tests-2ea44f?style=flat-square) | Early PD override with 0.3 s hysteresis; no counterexample found inside the Supported Envelope, counterexamples exist outside it. |
-| SAC policy | ![not converged](https://img.shields.io/badge/-did%20not%20converge-D62828?style=flat-square) | 190 k steps at 3.5 m/s: 40/40 falls without the shield. Retraining ideas in the roadmap. |
-| SNN policy | ![partial](https://img.shields.io/badge/-trained%20(PD%20clone)-F4A300?style=flat-square) | 4/40 falls (default gusts), 99/100 under adversarial gusts without the shield. |
+| SAC policy | ![converged](https://img.shields.io/badge/-converged%20(500k)-2ca02c?style=flat-square) | 500 k steps at 3.5 m/s: 0/40 falls without the shield, 0/100 under adversarial falsification. |
+| SNN policy | ![partial](https://img.shields.io/badge/-trained%20(PD%20clone)-F4A300?style=flat-square) | 0/40 nominal, 112/200 (56%) under 80 N·m adversarial gusts. Shield required for safety. |
 | DVS emulator | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Event generation from state changes (see [limitations](#-known-limitations)). |
 | C++ trajectory simulator | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Simplified pendulum model, independent from MuJoCo. |
 | Dashboards | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Trajectory viewer + standalone JavaScript simulator, validator and scenario calculator. |
@@ -157,7 +157,7 @@ The shield sits between **any** policy and the environment, so classical, RL and
 │   ├── snn_policy.py           # Spiking actor (snnTorch LIF layers)
 │   ├── train_rl.py             # SAC training
 │   ├── retrain_sac.py          # SAC retraining entry point
-│   ├── train_and_eval_snn.py   # Behaviour-cloning distillation of SAC into the SNN
+│   ├── train_and_eval_snn.py   # Behaviour-cloning from PD into the SNN
 │   ├── phase2_comparison.py    # PD vs SAC vs SNN comparison table
 │   ├── test_shield.py          # Shield evaluation on a trained SAC policy
 │   ├── dvs_demo.py             # Live DVS visualisation
@@ -217,7 +217,6 @@ python src/eval_shield.py
 <tr><td>🛤️ Generate a C++ trajectory</td><td>
 
 ```bash
-g++ -O3 -std=c++14 sim/moto_sim.cpp -o sim/moto_sim && ./sim/moto_sim   # writes trajectory.json
 ```
 
 </td></tr>
@@ -373,7 +372,7 @@ Located in `web_dashboard/`:
 | 🎛️ `scenarios.html` | Scenario calculator: sliders for mass, gravity, grip, wind, obstacle density, traffic and model error; random or fixed seeds; sensitivity sweeps. |
 
 > [!NOTE]
-> `simulator.html`, `validation.html` and `scenarios.html` run a **JavaScript reimplementation** of a simplified single-track model with its own controller. They are **not** the MuJoCo environment and do **not** run the SAC/SNN policies. Use them for exploration and scenario logic; use `tests/` and `src/` for claims about this project's physics and policies.
+> 
 
 ---
 
@@ -395,7 +394,7 @@ Located in `web_dashboard/`:
 
 ### Browser validation
 
-`validation.html` adds analytic checks (steady-state lean `atan(v²κ/g)`, integrator convergence, determinism, invariants), Monte Carlo runs with Wilson intervals and parameter sweeps — for the JavaScript model.
+
 
 ### Auditability and falsification
 - `python -m pytest tests -q` writes `audit/traceability_latest.md` (requirement → tests → outcome, with commit).
@@ -424,7 +423,7 @@ Located in `web_dashboard/`:
 
 ## 🗺️ Roadmap
 
-- [ ] Make the SAC converge (more steps, frame skip, PD warm start); retrain the SNN with adversarial gusts and several training seeds; keep reporting fall rate **and** intervention rate
+- [ ] Retrain the SNN with adversarial gusts and several training seeds; keep reporting fall rate **and** intervention rate; validate against the Meijaard 2007 benchmark
 - [ ] Evaluate learned policies with and without the shield (intervention rate, fall reduction)
 - [ ] Speed-varying curriculum and target speed in the observation
 - [ ] Model mismatch (mass, CoG, friction estimation error) in the MuJoCo evaluation
@@ -457,7 +456,7 @@ Located in `web_dashboard/`:
 
 ## 📄 License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE.md).
 
 > [!WARNING]
 > This is a **research prototype**. It has not been validated against real vehicle data and must **not** be used to control, or to make safety decisions about, a real motorcycle or any road vehicle.

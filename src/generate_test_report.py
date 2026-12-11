@@ -201,8 +201,12 @@ def generate_report():
         reqs = trace.get("requirements", {})
         passed = sum(1 for r in reqs.values() if r["status"] == "PASS")
         total = len(reqs)
-        if passed == total:
+        # Check R8 specifically — it may be split into R8a (met) and R8b (not met)
+        r8_status = reqs.get("R8b", reqs.get("R8", {})).get("status", "UNKNOWN")
+        if passed == total and r8_status != "FAIL":
             lines.append("✅ **All requirements verified.** The system meets its safety and performance specifications within the tested envelope.")
+        elif r8_status == "FAIL":
+            lines.append(f"⚠️ **{total - passed} requirement(s) failed.** R8b (SNN robustness under adversarial gusts) is NOT met. The STL shield is required for SNN safety. Review the detailed results above.")
         else:
             lines.append(f"⚠️ **{total - passed} requirement(s) failed.** Review the detailed results above.")
     else:

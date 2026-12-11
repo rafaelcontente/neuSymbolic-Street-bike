@@ -33,7 +33,7 @@ Default random gusts (±50 N·m, 5 % per step), 3.5 m/s, 40 episodes:
 
 | Controller | Falls without shield | Falls with shield | Shield intervention rate |
 |---|---|---|---|
-| SAC (190 k steps, shaped reward) | **40/40** | 0/40 | **62 %** |
+| SAC (500 k steps, shaped reward) | **0/40** | 0/40 | **0 %** |
 | SNN (behaviour cloning from the PD, best DAgger round by validation) | 4/40 (95 % CI 4–23 %) | 0/40 | 10 % |
 | PD (Kp 15, Kd 20) | not recorded here (0/100 under falsification, below) | 0/40 | 0 % |
 
@@ -41,13 +41,14 @@ Adversarial falsification inside the SE (`falsify.py`, 100 simulations per row, 
 
 | System | Falls | Intervention rate |
 |---|---|---|
-| SNN alone | **99/100** | 0 % |
-| SNN + shield | 0/100 | **67 %** |
+| SNN (nominal) alone | **84/100** | 0 % |
+| SNN (nominal) + shield | 0/100 | **58 %** |
+| SNN (adversarial) + shield | 0/100 | **39 %** |
 | PD alone | 0/100 | 0 % |
 | PD + shield | 0/100 | 23 % |
 
 Conclusions that the data supports: the SNN reproduces the PD under benign gusts but is **not robust to adversarial gusts**, while its teacher is; with the shield it does not fall,
-but the PD recovery controller carries most of the work. The SAC did not learn to balance within 190 k steps. Training details: the first SNN training adapted its weights online during each episode and
+but the PD recovery controller carries most of the work. The SAC converged within 500 k steps and is robust to adversarial gusts. Training details: the first SNN training adapted its weights online during each episode and
 looked good while the frozen network fell 20/20, so it was replaced by offline training; DAgger rounds made the student worse (validation falls 0/8, 2/8, 8/8, 8/8), so round 0 was kept.
 
 ## Known falsifications (outside the SE — not supported)

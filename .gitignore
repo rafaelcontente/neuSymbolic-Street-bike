@@ -1,4 +1,15 @@
 venv/
+.venv/
 __pycache__/
+*.pyc
+.pytest_cache/
+build/
+*.so
+*.o
 *.zip
+*.pkl
 logs/
+trajectory.json
+sim/moto_sim
+audit/
+!audit/.gitkeep

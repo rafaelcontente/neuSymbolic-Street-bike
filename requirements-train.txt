@@ -1,0 +1,5 @@
+-r requirements.txt
+torch==2.15.0
+snntorch==1.0.0
+stable-baselines3==2.9.2
+matplotlib==3.11.2

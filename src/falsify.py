@@ -56,8 +56,10 @@ def learned_controller(kind):
 # ---------------------------------------------------------------------------
 # Stand-in policies (no learned weights needed)
 # ---------------------------------------------------------------------------
-def standin_action(kind, o):
+def standin_action(kind, o, rng=None):
     """Return a 2-D action for a stand-in policy."""
+    if rng is None:
+        rng = np.random.default_rng()
     if kind == 'zero':
         return np.array([0.0, 0.0], dtype=np.float32)
     if kind == 'pd_weak':
@@ -69,7 +71,6 @@ def standin_action(kind, o):
         drive = np.clip(50.0 * (3.5 - o[4]) / 200.0, -1.0, 1.0)
         return np.array([steer, drive], dtype=np.float32)
     if kind == 'random':
-        rng = np.random.default_rng()
         return np.array([rng.uniform(-1, 1), rng.uniform(-1, 1)], dtype=np.float32)
     raise ValueError(f'unknown stand-in policy: {kind}')
 
@@ -94,7 +95,7 @@ def decode(x, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0):
                 gust_peak=gust_peak, gust_dur=gust_dur, gust_start=gust_start, n_gusts=n_gusts)
 
 
-def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0, rng=None):
+def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0, rng=None, gust_signs=None):
     """Run one episode; return (min_margin, fell, n_interventions, n_steps)."""
     env = StreetBikeEnv(target_vel=params['speed'])
     shield = STLSafetyShield(margin=margin, hold=hold) if use_shield else None
@@ -111,8 +112,9 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
                                 'mu': params['mu'],
                                 'init_roll': params['init_roll']})
 
-    # Pre-calculate gust signs (one per pulse)
-    gust_signs = [1.0 if rng.random() > 0.5 else -1.0 for _ in range(params['n_gusts'])]
+    # Pre-calculate gust signs (one per pulse), or use provided ones for exact replay
+    if gust_signs is None:
+        gust_signs = [1.0 if rng.random() > 0.5 else -1.0 for _ in range(params['n_gusts'])]
 
     min_margin = 9.9
     fell = False
@@ -125,7 +127,7 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
         if ctrl is not None:
             a = ctrl.act(obs)
         else:
-            a = standin_action(policy_kind, obs)
+            a = standin_action(policy_kind, obs, rng)
 
         # Shield filter
         if shield is not None:
@@ -168,7 +170,7 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
 # Evolutionary search
 # ---------------------------------------------------------------------------
 def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
-           vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=120.0, hold=0.3):
+           vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0, hold=0.3):
     rng = np.random.default_rng(seed)
     best_x, best_m, evals, found = None, 9.9, 0, []
     total_int = [0, 0]   # [total_interventions, total_steps]
@@ -176,8 +178,13 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
     def evaluate(x):
         nonlocal best_x, best_m, evals, total_int
         p = decode(x, vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max)
+        
+        # Generate gust signs here so we can save them for exact replay
+        current_gust_signs = [1.0 if rng.random() > 0.5 else -1.0 for _ in range(p['n_gusts'])]
+        
         m, fell, nint, nsteps = simulate(p, policy_kind, use_shield, hold=hold,
-                                         vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max, rng=rng)
+                                         vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max, 
+                                         rng=rng, gust_signs=current_gust_signs)
         evals += 1
         total_int[0] += nint
         total_int[1] += nsteps
@@ -192,7 +199,9 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
                 with open(fname, 'w') as f:
                     json.dump({'params': {k: float(v) if isinstance(v, (float, int)) else v for k, v in p.items()},
                                'min_margin': float(m), 'eval': int(evals),
-                               'policy': policy_kind, 'shield': bool(use_shield)}, f)
+                               'policy': policy_kind, 'shield': bool(use_shield),
+                               'seed': int(seed),
+                               'gust_signs': current_gust_signs}, f)
 
     for _ in range(budget):
         x = rng.random(DIM)
@@ -219,13 +228,16 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
 # Replay
 # ---------------------------------------------------------------------------
 def replay(path, hold=0.3):
-    """Replay a counterexample JSON. Reads shield state from the file."""
+    """Replay a counterexample JSON. Reads shield state, seed, and gust_signs for exact reproduction."""
     with open(path) as f:
         rec = json.load(f)
     p = rec['params']
     kind = rec.get('policy', 'zero')
-    use_shield = rec.get('shield', True) # Read shield state from file
-    m, fell, nint, nsteps = simulate(p, kind, use_shield, hold=hold)
+    use_shield = rec.get('shield', True)
+    seed = rec.get('seed', 1)
+    gust_signs = rec.get('gust_signs', None)
+    rng = np.random.default_rng(seed)
+    m, fell, nint, nsteps = simulate(p, kind, use_shield, hold=hold, rng=rng, gust_signs=gust_signs)
     print(f"replay {os.path.basename(path)}: policy={kind} shield={'ON' if use_shield else 'OFF'} "
           f"margin={m:+.3f} fell={fell} interventions={nint}/{nsteps}")
     return m, fell, nint, nsteps

@@ -100,7 +100,7 @@ Realistic mass, rake, trail and tyre friction, guarded by an automated **pytest 
 | `StreetBikeEnv` | ![verified](https://img.shields.io/badge/-verified-2ea44f?style=flat-square) | Roll about the forward axis, inertia-consistent randomisation, configurable `target_vel`. |
 | STL safety shield | ![tested](https://img.shields.io/badge/-verified%20by%20tests-2ea44f?style=flat-square) | Early PD override with 0.3 s hysteresis; no counterexample found inside the Supported Envelope, counterexamples exist outside it. |
 | SAC policy | ![converged](https://img.shields.io/badge/-converged%20(500k)-2ca02c?style=flat-square) | 500 k steps at 3.5 m/s: 0/40 falls without the shield, 0/100 under adversarial falsification. |
-| SNN policy | ![partial](https://img.shields.io/badge/-trained%20(PD%20clone)-F4A300?style=flat-square) | 0/40 nominal, 112/200 (56%) under 80 N·m adversarial gusts. Shield required for safety. |
+| SNN policy | ![partial](https://img.shields.io/badge/-trained%20(PD%20clone)-F4A300?style=flat-square) | 0/40 nominal, 139/200 (69.5%) under 80 N·m adversarial gusts. Shield required for safety. |
 | DVS emulator | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Event generation from state changes (see [limitations](#-known-limitations)). |
 | C++ trajectory simulator | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Simplified pendulum model, independent from MuJoCo. |
 | Dashboards | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Trajectory viewer + standalone JavaScript simulator, validator and scenario calculator. |

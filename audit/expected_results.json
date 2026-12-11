@@ -43,33 +43,33 @@
     "results": {
       "pd_shield_OFF": {
         "falls": 0,
-        "min_margin": 9.9,
+        "min_margin": 0.439,
         "intervention_rate": 0.0
       },
       "pd_shield_ON": {
         "falls": 0,
-        "min_margin": 0.562,
-        "intervention_rate": 0.33
+        "min_margin": 0.439,
+        "intervention_rate": 0.25
       },
       "sac_shield_OFF": {
         "falls": 0,
-        "min_margin": 9.9,
+        "min_margin": 0.668,
         "intervention_rate": 0.0
       },
       "sac_shield_ON": {
         "falls": 0,
-        "min_margin": 0.553,
-        "intervention_rate": 0.18
+        "min_margin": 0.539,
+        "intervention_rate": 0.27
       },
       "snn_shield_OFF": {
-        "falls": 112,
-        "min_margin": -0.8900457620620728,
+        "falls": 139,
+        "min_margin": -0.866,
         "intervention_rate": 0.0
       },
       "snn_shield_ON": {
         "falls": 0,
-        "min_margin": 0.6602668166160583,
-        "intervention_rate": 0.435905
+        "min_margin": 0.468,
+        "intervention_rate": 0.5
       }
     }
   }

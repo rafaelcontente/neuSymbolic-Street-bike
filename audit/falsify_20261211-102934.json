@@ -1,8 +1,8 @@
 {
   "name": "falsify",
   "metadata": {
-    "timestamp_utc": "2026-12-10T21:27:22Z",
-    "git_commit": "e97f22cb23d75d0b2004277c3fc6155a54f4da1b",
+    "timestamp_utc": "2026-12-11T10:29:34Z",
+    "git_commit": "e965815e1d3b10d44084f515528b9d8883299a34",
     "git_branch": "main",
     "git_dirty": true,
     "python": "3.15.2",
@@ -30,7 +30,7 @@
       "stable-baselines3": "2.9.2"
     },
     "file_sha256": {
-      "src/bike_env.py": "ed74ee05a12053e8",
+      "src/bike_env.py": "6af24fe8ffe451a6",
       "src/stl_shield.py": "ab7b7211c6ee82eb",
       "mujoco_models/motorcycle.xml": "d146e9896c2cef33"
     }
@@ -71,27 +71,28 @@
       "shield": true,
       "evaluations": 300,
       "falls_found": 0,
-      "min_margin_rad": 0.736863660812378,
+      "min_margin_rad": 0.6515448272228241,
+      "total_interventions": 225654,
       "worst_params": {
-        "mass_scale": 0.8008303919047293,
-        "mu": 1.0266660217380987,
+        "mass_scale": 1.15,
+        "mu": 0.9247129986978905,
         "speed": 3.5,
-        "init_roll": -0.006991878502226136,
+        "init_roll": 0.05,
         "gusts": [
           {
-            "start_s": 1.4521343400329683,
-            "duration_s": 0.3539664167567463,
-            "torque_nm": 36.845176057847596
+            "start_s": 4.5,
+            "duration_s": 0.2292476494937602,
+            "torque_nm": -80.0
           },
           {
-            "start_s": 1.1746570983140046,
-            "duration_s": 0.47970009936178026,
-            "torque_nm": -33.35802857289498
+            "start_s": 2.7563940427295903,
+            "duration_s": 0.4530281408737359,
+            "torque_nm": 80.0
           },
           {
-            "start_s": 2.121770875300495,
-            "duration_s": 0.35257371272698756,
-            "torque_nm": -50.248747156574346
+            "start_s": 1.8006027623518452,
+            "duration_s": 0.05,
+            "torque_nm": -29.77376728371597
           }
         ]
       },
@@ -102,25 +103,26 @@
       "shield": true,
       "evaluations": 300,
       "falls_found": 0,
-      "min_margin_rad": 0.7416893422603608,
+      "min_margin_rad": 0.5268603742122651,
+      "total_interventions": 216683,
       "worst_params": {
-        "mass_scale": 0.75,
-        "mu": 1.0826227379803,
-        "speed": 3.6113318236156395,
-        "init_roll": -0.01548662104144595,
+        "mass_scale": 1.15,
+        "mu": 0.9795652850312003,
+        "speed": 3.5770825272543987,
+        "init_roll": -0.05,
         "gusts": [
           {
-            "start_s": 1.5535944716272698,
+            "start_s": 1.91335037834498,
             "duration_s": 0.5,
-            "torque_nm": -45.2816015905413
+            "torque_nm": -3.7206366353140936
           },
           {
-            "start_s": 0.039590753674418444,
+            "start_s": 0.0,
             "duration_s": 0.5,
-            "torque_nm": 13.80313896978032
+            "torque_nm": 80.0
           },
           {
-            "start_s": 3.919020242776937,
+            "start_s": 0.8779887402313914,
             "duration_s": 0.5,
             "torque_nm": -80.0
           }
@@ -133,27 +135,28 @@
       "shield": true,
       "evaluations": 300,
       "falls_found": 0,
-      "min_margin_rad": 0.7315023496747017,
+      "min_margin_rad": 0.5011696100234986,
+      "total_interventions": 236563,
       "worst_params": {
-        "mass_scale": 0.9806267720592088,
-        "mu": 1.0297754225701679,
-        "speed": 3.580546864575358,
-        "init_roll": -0.012884750690090978,
+        "mass_scale": 1.027431377308835,
+        "mu": 0.9466516096009827,
+        "speed": 3.5,
+        "init_roll": -0.05,
         "gusts": [
           {
-            "start_s": 1.8169026273090008,
-            "duration_s": 0.2808621148003289,
-            "torque_nm": -23.771324923367544
+            "start_s": 2.107416606641742,
+            "duration_s": 0.5,
+            "torque_nm": 80.0
           },
           {
-            "start_s": 3.3060140615125753,
-            "duration_s": 0.09694070124945336,
-            "torque_nm": -70.29975219627656
+            "start_s": 1.0210759900684387,
+            "duration_s": 0.5,
+            "torque_nm": -15.210613943517771
           },
           {
-            "start_s": 1.4107363456246595,
-            "duration_s": 0.09021576126020904,
-            "torque_nm": -17.21419028076589
+            "start_s": 2.713012956402575,
+            "duration_s": 0.5,
+            "torque_nm": -80.0
           }
         ]
       },

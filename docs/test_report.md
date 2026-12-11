@@ -1,19 +1,19 @@
 # Test Report — NeuroSymbolic Street Bike
 
-**Generated:** 2026-12-10 21:27:22 UTC
-**Commit:** `e97f22cb23d7`
+**Generated:** 2026-12-11 10:29:35 UTC
+**Commit:** `e965815e1d3b`
 **Branch:** main
 **Dirty:** True
 
 ## Executive Summary
 
-**Requirement Coverage:** 6/7 requirements verified
+**Requirement Coverage:** 7/7 requirements verified
 
 - **R0:** ✅ PASS (1 tests)
 - **R1:** ✅ PASS (6 tests)
 - **R2:** ✅ PASS (4 tests)
 - **R3:** ✅ PASS (1 tests)
-- **R4:** ❌ FAIL (3 tests)
+- **R4:** ✅ PASS (3 tests)
 - **R5:** ✅ PASS (7 tests)
 - **R6:** ✅ PASS (1 tests)
 
@@ -51,13 +51,13 @@
 |---|---|
 | `test_r3_every_intervention_is_recorded_and_explained` | ✅ passed |
 
-### R4: FAIL
+### R4: PASS
 
 | Test | Outcome |
 |---|---|
 | `test_reproducible_with_seed` | ✅ passed |
 | `test_r4_audit_record_has_provenance` | ✅ passed |
-| `test_env_honours_reset_options_and_external_torque` | ❌ failed |
+| `test_env_honours_reset_options_and_external_torque` | ✅ passed |
 
 ### R5: PASS
 
@@ -87,9 +87,9 @@
 
 | Policy | Shield | Evals | Falls Found | Min Margin (rad) |
 |---|---|---|---|---|
-| zero | ON | 300 | 0 | +0.737 |
-| pd_fraco | ON | 300 | 0 | +0.742 |
-| aleatória | ON | 300 | 0 | +0.732 |
+| zero | ON | 300 | 0 | +0.652 |
+| pd_fraco | ON | 300 | 0 | +0.527 |
+| aleatória | ON | 300 | 0 | +0.501 |
 
 ## Shield Evaluation Results
 
@@ -123,10 +123,10 @@
 
 ### Code Version
 
-- **Git Commit:** `e97f22cb23d75d0b2004277c3fc6155a54f4da1b`
+- **Git Commit:** `e965815e1d3b10d44084f515528b9d8883299a34`
 - **Git Branch:** main
 - **Git Dirty:** True
-- **Timestamp:** 2026-12-10T21:27:22Z
+- **Timestamp:** 2026-12-11T10:29:35Z
 
 ### Environment
 
@@ -148,13 +148,13 @@
 
 | File | Hash (first 16 chars) |
 |---|---|
-| `src/bike_env.py` | `ed74ee05a12053e8` |
+| `src/bike_env.py` | `6af24fe8ffe451a6` |
 | `src/stl_shield.py` | `ab7b7211c6ee82eb` |
 | `mujoco_models/motorcycle.xml` | `d146e9896c2cef33` |
 
 ## Conclusions
 
-⚠️ **1 requirement(s) failed.** Review the detailed results above.
+✅ **All requirements verified.** The system meets its safety and performance specifications within the tested envelope.
 
 ---
 

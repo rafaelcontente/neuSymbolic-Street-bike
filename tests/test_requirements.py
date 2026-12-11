@@ -120,3 +120,17 @@ def test_env_honours_reset_options_and_external_torque():
     
     with pytest.raises(ValueError):
         e.reset(options={"massa": 1.0})
+
+@pytest.mark.req("R7")
+def test_r7_evaluation_reports_fall_rate_and_intervention_rate():
+    """Every shielded evaluation must expose BOTH numbers, so a high intervention rate cannot hide behind a low fall rate."""
+    from controllers import PDController
+    from evaluation import evaluate
+    weak = PDController(3.5, kp=0.0, kd=0.0)                      # a controller that never steers: the shield has to act
+    off = evaluate(weak, 3.5, [1, 2, 3], use_shield=False)
+    on = evaluate(weak, 3.5, [1, 2, 3], use_shield=True)
+    for r in (off, on):
+        assert {"falls", "fall_ci95", "intervention_rate", "episodes", "seeds"} <= set(r)
+    assert off["intervention_rate"] == 0.0
+    assert on["intervention_rate"] > 0.05                         # the shield is doing real work here ...
+    assert on["falls"] < off["falls"]                             # ... and the number that exposes it is reported

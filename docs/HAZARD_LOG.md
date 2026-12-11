@@ -5,13 +5,17 @@ it is **not** a deployment claim. Status: `mitigated` = a control exists and is 
 
 | ID | Hazard | Cause | Effect | Mitigation / control | Verification | Status |
 |---|---|---|---|---|---|---|
-| H1 | Fall (\|roll\| ≥ 0.8 rad) | policy proposes unsafe steering | loss of balance | STL shield with early PD override | R1 tests + falsification | mitigated inside the Supported Envelope |
-| H2 | Shield chattering ends in a fall | hand-off between a non-stabilising policy and the shield | oscillation grows, fall after a gust | hysteresis `hold = 0.3 s` (found by falsification) | R1 (0/2700 in SE; 5/200 and 2/200 without hold) | mitigated |
-| H3 | Actuator saturation at low speed | steering torque limit ±15 N·m, low speed | recovery impossible | declared minimum speed 3.5 m/s | falsification: counterexamples at v < 3.5 | open outside SE |
+| H1 | Fall (\|roll\| ≥ 0.8 rad) | policy proposes unsafe steering | loss of balance | STL shield with early PD override | R1 + falsification | mitigated inside the SE |
+| H2 | Shield chattering ends in a fall | hand-off between a non-stabilising policy and the shield | oscillation grows, fall after a gust | hysteresis `hold = 0.3 s` | R1 (0/2700 in SE; 5/200 and 2/200 without hold) | mitigated |
+| H3 | Actuator saturation at low speed | steering torque ±15 N·m | recovery impossible | declared minimum speed 3.5 m/s | falsification: counterexamples at v < 3.5 | open outside SE |
 | H4 | Strong gust beyond the envelope | gust > 80 N·m with low μ | fall | none | falsification: 1–5/300 at μ ≥ 0.5, ≤ 120 N·m | open |
-| H5 | Over-reliance on the shield | shield intervenes in 44–90 % of steps at low speed | policy quality hidden by the shield | report intervention rate with every result | `eval_shield.py` output | mitigated (reporting) |
-| H6 | Wrong physics invalidates results | model errors (e.g. fork through ground, roll about wrong axis) | meaningless training/evaluation | geometry and physics tests, `PARAMETERS.md` | R5 tests | mitigated |
-| H7 | Obsolete results reused | policies trained on the old environment | wrong conclusions | retrain; audit record with commit and file hashes | R4 | open until retraining |
-| H8 | Optimistic evaluation | stand-in policies, simulation only, envelope chosen by the authors | overstated safety | model card limits; falsification outside SE documented | docs | open |
+| H5 | Shield hides policy quality | shield overrides 10–67 % of steps | a policy that cannot balance looks safe | R7: always report the intervention rate | `test_r7...`, `evaluation.py` | mitigated (reporting) |
+| H6 | Wrong physics invalidates results | model errors (fork through ground, roll about the wrong axis) | meaningless training/evaluation | geometry and physics tests, `PARAMETERS.md` | R5 | mitigated |
+| H7 | Obsolete results reused | results from the old environment | wrong conclusions | environment fixed; SNN retrained; audit records carry commit and file hashes | R4 | **partially closed**: SNN retrained; SAC did not converge |
+| H8 | Optimistic evaluation | stand-in policies, simulation only, envelope chosen by the authors | overstated safety | model card limits; falsification outside the SE documented | docs | open |
 | H9 | Controller knows true parameters | no model mismatch in evaluation | optimistic robustness | planned: mass/CG/friction estimation error | roadmap | open |
-| H10 | Non-reproducible runs | missing seeds/versions | unauditable results | `AuditLog` | R4 | mitigated |
+| H10 | Non-reproducible runs | missing seeds/versions | unauditable results | `AuditLog`, pinned `requirements.txt` | R4 | mitigated |
+| H11 | Learned policy fragile to adversarial gusts | SNN is a clone of the PD but not as robust (99/100 falls without shield inside the SE) | falls whenever the shield is absent | shield; retrain with adversarial gusts (planned) | falsification (recorded) | **open** |
+| H12 | SAC does not balance | no convergence in 190 k steps | policy useless without the shield | longer training, frame skip, PD warm start (not tried) | `phase2_comparison.py` (recorded) | **open** |
+| H13 | Tests silently ignore options | an environment hook missing (found: `options=` and `external_roll_torque` were absent from the repository) made R1/R2 vacuous | false confidence in the traceability | environment now raises on unknown options; guard test | `test_env_honours_reset_options_and_external_torque` | mitigated |
+| H14 | Single-seed training | one training seed | results may not repeat | repeat across seeds (planned) | — | open |

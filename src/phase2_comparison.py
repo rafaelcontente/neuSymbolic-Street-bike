@@ -1,133 +1,40 @@
-import sys
-import os
-import time
-import numpy as np
-import torch
-
+"""PD vs SAC vs SNN, with and without the safety shield, on fixed held-out seeds. Writes an audit record and shield traces.
+Usage (repo root):  python src/phase2_comparison.py [--speed 3.5] [--episodes 40] [--seed0 5000]
+Needs models/snn_actor.pt (train_and_eval_snn.py) and/or models/sac_street_bike.zip (train_rl.py); missing ones are reported and skipped."""
+import argparse, os, sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from audit import AuditLog
+from controllers import DEFAULT_SPEED, PDController, SACController, load_snn
+from evaluation import evaluate, fmt, log_results
 
-from bike_env import StreetBikeEnv
-from stable_baselines3 import SAC
-from snn_policy import SpikingActor
 
-class PDController:
-    def __init__(self, kp_roll=15.0, kd_roll=5.0, kp_vel=50.0):
-        self.kp_roll = kp_roll
-        self.kd_roll = kd_roll
-        self.kp_vel = kp_vel
-        self.target_vel = 5.0
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--speed", type=float, default=DEFAULT_SPEED)
+    ap.add_argument("--episodes", type=int, default=40)
+    ap.add_argument("--seed0", type=int, default=5000)
+    a = ap.parse_args(argv)
+    seeds = list(range(a.seed0, a.seed0 + a.episodes))
+    ctrls = [PDController(a.speed)]
+    if os.path.exists("models/sac_street_bike.zip"):
+        from stable_baselines3 import SAC
+        ctrls.append(SACController(SAC.load("models/sac_street_bike")))
+    else:
+        print("SAC checkpoint not found (models/sac_street_bike.zip): skipped")
+    if os.path.exists("models/snn_actor.pt"):
+        ctrls.append(load_snn("models/snn_actor.pt"))
+    else:
+        print("SNN checkpoint not found (models/snn_actor.pt): skipped")
+    log = AuditLog("phase2_comparison", {"speed": a.speed, "episodes": a.episodes, "seeds": [seeds[0], seeds[-1]]})
+    results = []
+    for c in ctrls:
+        for shield in (False, True):
+            r = evaluate(c, a.speed, seeds, use_shield=shield)
+            print(fmt(r)); results.append(r)
+    log_results(log, results)
+    print("audit record:", log.save())
+    print("\nAlways read the intervention rate together with the fall rate: with the shield ON, a high rate means the shield, not the policy, is doing the work.")
 
-    def get_action(self, obs):
-        roll_angle, roll_rate, steer_angle, steer_rate, vel_y = obs
-        steer_action = -(self.kp_roll * roll_angle + self.kd_roll * roll_rate)
-        vel_error = self.target_vel - vel_y
-        drive_action = self.kp_vel * vel_error
-        # Clip to [-1, 1] to match environment action space (drive_act max is 200)
-        return np.clip([steer_action / 10.0, drive_action / 200.0], -1.0, 1.0).astype(np.float32)
-
-def evaluate_controller(env, controller_type, model=None, snn_model=None, episodes=10):
-    total_rewards = []
-    tracking_errors = []
-    latencies_ms = []
-    total_spikes = 0
-    steps_count = 0
-    target_vel = 5.0
-
-    for ep in range(episodes):
-        obs, _ = env.reset()
-        ep_reward = 0
-        done = False
-        
-        if controller_type == "SNN":
-            mem1 = snn_model.lif1.init_leaky()
-            mem2 = snn_model.lif2.init_leaky()
-            mem_out = snn_model.lif_out.init_leaky()
-            obs_tensor = torch.FloatTensor(obs).unsqueeze(0)
-
-        while not done:
-            start_time = time.perf_counter()
-            
-            if controller_type == "PD":
-                action = PDController().get_action(obs)
-            elif controller_type == "SAC":
-                action, _ = model.predict(obs, deterministic=True)
-            elif controller_type == "SNN":
-                with torch.no_grad():
-                    action_val, mem1, mem2, mem_out, spk1, spk2, spk_out = snn_model(
-                        obs_tensor, mem1, mem2, mem_out
-                    )
-                    total_spikes += (spk1.sum().item() + spk2.sum().item() + spk_out.sum().item())
-                    action = torch.tanh(action_val).detach().numpy()[0]
-            
-            latency = (time.perf_counter() - start_time) * 1000
-            latencies_ms.append(latency)
-            steps_count += 1
-            
-            next_obs, reward, terminated, truncated, _ = env.step(action)
-            
-            current_vel = next_obs[4]
-            tracking_errors.append(abs(target_vel - current_vel))
-            
-            ep_reward += reward
-            obs = next_obs
-            if controller_type == "SNN":
-                obs_tensor = torch.FloatTensor(obs).unsqueeze(0)
-                
-            done = terminated or truncated
-            
-        total_rewards.append(ep_reward)
-
-    avg_latency = np.mean(latencies_ms)
-    avg_tracking_error = np.mean(tracking_errors)
-    avg_spikes = total_spikes / max(1, steps_count) if controller_type == "SNN" else 0.0
-
-    return {
-        "Reward": np.mean(total_rewards),
-        "Track Err (m/s)": avg_tracking_error,
-        "Latency (ms)": avg_latency,
-        "Spikes/Step": avg_spikes
-    }
 
 if __name__ == "__main__":
-    print("🏍️ Initializing Phase 2: Controller Comparison...\n")
-    env = StreetBikeEnv()
-    
-    print("⚙️ Evaluating Classical PD Controller...")
-    pd_results = evaluate_controller(env, "PD", episodes=10)
-    
-    print("🧠 Evaluating RL (SAC) Controller...")
-    sac_model = SAC.load("models/sac_street_bike")
-    sac_results = evaluate_controller(env, "SAC", model=sac_model, episodes=10)
-    
-    print("⚡ Evaluating Neuromorphic (SNN) Controller...")
-    snn_model = SpikingActor(obs_dim=5, action_dim=2, hidden_dim=64)
-    
-    # Quick Behavioral Cloning warm-up
-    optimizer = torch.optim.Adam(snn_model.parameters(), lr=0.01)
-    mse_loss = torch.nn.MSELoss()
-    for ep in range(200):
-        obs, _ = env.reset()
-        obs_t = torch.FloatTensor(obs).unsqueeze(0)
-        m1, m2, mo = snn_model.lif1.init_leaky(), snn_model.lif2.init_leaky(), snn_model.lif_out.init_leaky()
-        for _ in range(100):
-            target, _ = sac_model.predict(obs, deterministic=True)
-            val, m1, m2, mo, _, _, _ = snn_model(obs_t, m1, m2, mo)
-            m1, m2, mo = m1.detach(), m2.detach(), mo.detach()
-            loss = mse_loss(torch.tanh(val), torch.FloatTensor(target).unsqueeze(0))
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            obs, _, term, trun, _ = env.step(torch.tanh(val).detach().numpy()[0])
-            obs_t = torch.FloatTensor(obs).unsqueeze(0)
-            if term or trun: break
-
-    snn_results = evaluate_controller(env, "SNN", snn_model=snn_model, episodes=10)
-    
-    print("\n" + "="*75)
-    print(f"{'CONTROLLER':<18} | {'REWARD':<10} | {'TRACK ERR (m/s)':<17} | {'LATENCY (ms)':<12} | {'SPIKES/STEP':<12}")
-    print("-" * 75)
-    print(f"{'Classical (PD)':<18} | {pd_results['Reward']:<10.2f} | {pd_results['Track Err (m/s)']:<17.4f} | {pd_results['Latency (ms)']:<12.4f} | {'N/A':<12}")
-    print(f"{'RL (SAC)':<18} | {sac_results['Reward']:<10.2f} | {sac_results['Track Err (m/s)']:<17.4f} | {sac_results['Latency (ms)']:<12.4f} | {'N/A':<12}")
-    print(f"{'Neuromorphic (SNN)':<18} | {snn_results['Reward']:<10.2f} | {snn_results['Track Err (m/s)']:<17.4f} | {snn_results['Latency (ms)']:<12.4f} | {snn_results['Spikes/Step']:<12.2f}")
-    print("="*75)
-    print("\n✅ Phase 2 Comparison Complete. Metrics are now physically accurate and tracking properly.")
+    main()

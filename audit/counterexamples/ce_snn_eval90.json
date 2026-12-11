@@ -1,0 +1,1 @@
+{"params": {"mass_scale": 1.0671114274213416, "mu": 0.7206365947539032, "speed": 3.8817122140834397, "init_roll": 0.011923091600994876, "gust_peak": 2.5098792560192296, "gust_dur": 0.47713823861245874, "gust_start": 2.883694394980144, "n_gusts": 2}, "min_margin": 9.9, "eval": 90, "policy": "snn", "shield": false}

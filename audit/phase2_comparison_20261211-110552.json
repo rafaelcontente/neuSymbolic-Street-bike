@@ -1,0 +1,168 @@
+{
+  "name": "phase2_comparison",
+  "metadata": {
+    "timestamp_utc": "2026-12-11T11:05:53Z",
+    "git_commit": "a4ee00cf5f288c9e25571a4b19510e301f505ec5",
+    "git_branch": "main",
+    "git_dirty": true,
+    "python": "3.15.2",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "argv": [
+      "src/phase2_comparison.py",
+      "--speed",
+      "3.5",
+      "--episodes",
+      "40"
+    ],
+    "packages": {
+      "numpy": "2.5.5",
+      "mujoco": "4.1.0",
+      "gymnasium": "1.4.0",
+      "torch": "2.15.0",
+      "snntorch": "1.0.0",
+      "stable-baselines3": "2.9.2"
+    },
+    "file_sha256": {
+      "src/bike_env.py": "6af24fe8ffe451a6",
+      "src/stl_shield.py": "ab7b7211c6ee82eb",
+      "mujoco_models/motorcycle.xml": "d146e9896c2cef33"
+    }
+  },
+  "config": {
+    "speed": 3.5,
+    "episodes": 40,
+    "seeds": [
+      5000,
+      5039
+    ]
+  },
+  "results": [
+    {
+      "controller": "PD",
+      "shield": false,
+      "speed": 3.5,
+      "episodes": 40,
+      "seeds": [
+        5000,
+        5039
+      ],
+      "falls": 0,
+      "fall_rate": 0.0,
+      "fall_ci95": [
+        0.0,
+        0.08762453925039232
+      ],
+      "mean_reward": 988.5982066199183,
+      "track_err_mps": 0.09435349702835083,
+      "intervention_rate": 0.0,
+      "latency_ms": 0.0075562857497402545,
+      "spikes_per_step": 0.0
+    },
+    {
+      "controller": "PD",
+      "shield": true,
+      "speed": 3.5,
+      "episodes": 40,
+      "seeds": [
+        5000,
+        5039
+      ],
+      "falls": 0,
+      "fall_rate": 0.0,
+      "fall_ci95": [
+        0.0,
+        0.08762453925039232
+      ],
+      "mean_reward": 988.5982066199183,
+      "track_err_mps": 0.09435349702835083,
+      "intervention_rate": 0.0,
+      "latency_ms": 0.005412882925259055,
+      "spikes_per_step": 0.0
+    },
+    {
+      "controller": "SAC",
+      "shield": false,
+      "speed": 3.5,
+      "episodes": 40,
+      "seeds": [
+        5000,
+        5039
+      ],
+      "falls": 0,
+      "fall_rate": 0.0,
+      "fall_ci95": [
+        0.0,
+        0.08762453925039232
+      ],
+      "mean_reward": 933.7132401898504,
+      "track_err_mps": 0.25101739168167114,
+      "intervention_rate": 0.0,
+      "latency_ms": 0.1634677968511596,
+      "spikes_per_step": 0.0
+    },
+    {
+      "controller": "SAC",
+      "shield": true,
+      "speed": 3.5,
+      "episodes": 40,
+      "seeds": [
+        5000,
+        5039
+      ],
+      "falls": 0,
+      "fall_rate": 0.0,
+      "fall_ci95": [
+        0.0,
+        0.08762453925039232
+      ],
+      "mean_reward": 933.7132401898504,
+      "track_err_mps": 0.25101739168167114,
+      "intervention_rate": 0.0,
+      "latency_ms": 0.16402911490113184,
+      "spikes_per_step": 0.0
+    },
+    {
+      "controller": "SNN",
+      "shield": false,
+      "speed": 3.5,
+      "episodes": 40,
+      "seeds": [
+        5000,
+        5039
+      ],
+      "falls": 0,
+      "fall_rate": 0.0,
+      "fall_ci95": [
+        0.0,
+        0.08762453925039232
+      ],
+      "mean_reward": 975.0179127380252,
+      "track_err_mps": 0.15310190618038177,
+      "intervention_rate": 0.0,
+      "latency_ms": 0.5375159662738497,
+      "spikes_per_step": 57.845625
+    },
+    {
+      "controller": "SNN",
+      "shield": true,
+      "speed": 3.5,
+      "episodes": 40,
+      "seeds": [
+        5000,
+        5039
+      ],
+      "falls": 0,
+      "fall_rate": 0.0,
+      "fall_ci95": [
+        0.0,
+        0.08762453925039232
+      ],
+      "mean_reward": 975.0179127380252,
+      "track_err_mps": 0.15310190618038177,
+      "intervention_rate": 0.0,
+      "latency_ms": 0.5256823978013472,
+      "spikes_per_step": 57.845625
+    }
+  ],
+  "traces": []
+}

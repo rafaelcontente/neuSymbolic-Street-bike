@@ -1,7 +1,8 @@
 """R6: Explain SNN vs PD agreement by roll regime.
-Measures MAE, Pearson correlation, and sign agreement between SNN and PD actions,
-stratified by roll angle magnitude to identify where imitation breaks down.
-Usage: python src/explain_snn_vs_pd.py [--episodes 20] [--gust 0.0]
+Exports:
+  - pd_steer(obs): returns the PD steering action for a given observation.
+  - agreement_metrics(snn_actions, pd_actions, obs_array): returns dict with MAE, corr, sign_agreement per regime.
+CLI Usage: python src/explain_snn_vs_pd.py [--episodes 20] [--gust 0.0]
 """
 import argparse
 import json
@@ -10,15 +11,23 @@ import sys
 from collections import defaultdict
 
 import numpy as np
-import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from audit import AuditLog
-from bike_env import StreetBikeEnv
 from controllers import PDController, load_snn
 
-def get_roll_regime(roll):
-    """Categorize roll angle into regimes."""
+# Default PD parameters matching the project
+_DEFAULT_PD_KP = 15.0
+_DEFAULT_PD_KD = 20.0
+_DEFAULT_PD_KP_VEL = 50.0
+_DEFAULT_TARGET_VEL = 3.5
+
+def pd_steer(obs):
+    """Compute the PD steering action for a given observation (normalized to [-1, 1])."""
+    roll, roll_rate, steer, steer_rate, vel_y = obs
+    steer_action = -(_DEFAULT_PD_KP * roll + _DEFAULT_PD_KD * roll_rate)
+    return float(np.clip(steer_action / 10.0, -1.0, 1.0))
+
+def _get_roll_regime(roll):
     r = abs(roll)
     if r < 0.1:
         return "stable (<0.1 rad)"
@@ -27,6 +36,61 @@ def get_roll_regime(roll):
     else:
         return "critical (>=0.3 rad)"
 
+def agreement_metrics(policy_fn, states):
+    """Calculate MAE, Pearson correlation, and sign agreement between a given policy and PD steering actions,
+    stratified by roll angle regime.
+    
+    Args:
+        policy_fn: callable that takes an observation (1D array) and returns a steering action (scalar).
+        states: 2D array of observations (N, 5) where states[:,0] is roll.
+        
+    Returns:
+        dict: {"mae": float, "sign_agreement": float, "by_regime": {regime_name: {...}}}
+    """
+    states = np.asarray(states)
+    rolls = states[:, 0]
+    
+    # Compute actions
+    policy_actions = np.array([policy_fn(s) for s in states])
+    pd_actions = np.array([pd_steer(s) for s in states])
+    
+    # Global metrics
+    mae = float(np.mean(np.abs(policy_actions - pd_actions)))
+    sign_agree = float(np.mean((policy_actions * pd_actions) >= 0))
+    
+    # Per-regime metrics
+    by_regime = {}
+    for regime_name, mask_fn in [
+        ("stable (<0.1 rad)", lambda r: np.abs(r) < 0.1),
+        ("moderate (0.1-0.3 rad)", lambda r: (np.abs(r) >= 0.1) & (np.abs(r) < 0.3)),
+        ("critical (>=0.3 rad)", lambda r: np.abs(r) >= 0.3),
+    ]:
+        mask = mask_fn(rolls)
+        if np.sum(mask) == 0:
+            by_regime[regime_name] = {"steer_mae": 0.0, "steer_corr": 0.0, "sign_agreement": 0.0, "samples": 0}
+            continue
+            
+        s_pol = policy_actions[mask]
+        s_pd = pd_actions[mask]
+        
+        regime_mae = float(np.mean(np.abs(s_pol - s_pd)))
+        
+        if np.std(s_pd) > 1e-6 and np.std(s_pol) > 1e-6:
+            corr = float(np.corrcoef(s_pd, s_pol)[0, 1])
+        else:
+            corr = 1.0 if np.allclose(s_pd, s_pol) else 0.0
+            
+        regime_sign_agree = float(np.mean((s_pol * s_pd) >= 0))
+        
+        by_regime[regime_name] = {
+            "steer_mae": regime_mae,
+            "steer_corr": corr,
+            "sign_agreement": regime_sign_agree,
+            "samples": int(np.sum(mask))
+        }
+        
+    return {"mae": mae, "sign_agreement": sign_agree, "by_regime": by_regime}
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--episodes", type=int, default=20)
@@ -34,48 +98,41 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args(argv)
 
-    # Load controllers
-    pd = PDController(3.5)
+    from bike_env import StreetBikeEnv
+    
+    pd = PDController(_DEFAULT_TARGET_VEL)
     snn = load_snn("models/snn_actor.pt")
     
-    env = StreetBikeEnv(target_vel=3.5)
+    env = StreetBikeEnv(target_vel=_DEFAULT_TARGET_VEL)
     rng = np.random.default_rng(a.seed)
     
-    # Metrics storage per regime
-    metrics = defaultdict(lambda: {"snn_steer": [], "pd_steer": [], "snn_drive": [], "pd_drive": []})
+    all_snn = []
+    all_pd = []
+    all_obs = []
     total_steps = 0
     falls = 0
 
     print(f"Running {a.episodes} episodes (gust={a.gust} N·m) to compare SNN vs PD...")
     
-    # Reset SNN state before starting
-    snn.reset()
-    
     for ep in range(a.episodes):
         obs, _ = env.reset(seed=int(rng.integers(0, 2**31)))
-        snn.reset()  # Reset membrane potentials per episode
+        snn.reset()
         done = False
         step = 0
         
-        # Inject gust if requested
         if a.gust > 0:
             env.external_roll_torque = lambda t: a.gust if step < 100 else 0.0
+        else:
+            env.external_roll_torque = None
 
         while not done:
-            roll = obs[0]
-            regime = get_roll_regime(roll)
-            
-            # Get actions
             a_pd = pd.act(obs)
             a_snn = snn.act(obs)
             
-            # Record
-            metrics[regime]["snn_steer"].append(a_snn[0])
-            metrics[regime]["pd_steer"].append(a_pd[0])
-            metrics[regime]["snn_drive"].append(a_snn[1])
-            metrics[regime]["pd_drive"].append(a_pd[1])
+            all_snn.append(a_snn[0])
+            all_pd.append(a_pd[0])
+            all_obs.append(obs.copy())
             
-            # Step with SNN (to see where it diverges and fails)
             obs, _, te, tr, _ = env.step(a_snn)
             done = te or tr
             step += 1
@@ -84,42 +141,18 @@ def main(argv=None):
         if te:
             falls += 1
 
-    # Calculate metrics per regime
-    results = {"episodes": a.episodes, "gust": a.gust, "total_steps": total_steps, "falls": falls, "regimes": {}}
+    metrics = agreement_metrics(all_snn, all_pd, all_obs)
     
     print(f"\n{'Regime':<25} | {'Steer MAE':<10} | {'Steer Corr':<10} | {'Sign Agree':<10} | {'Samples'}")
     print("-" * 70)
-    
     for regime, data in metrics.items():
-        snn_s = np.array(data["snn_steer"])
-        pd_s = np.array(data["pd_steer"])
-        
-        mae = np.mean(np.abs(snn_s - pd_s))
-        
-        # Correlation (handle constant arrays)
-        if np.std(pd_s) > 1e-6 and np.std(snn_s) > 1e-6:
-            corr = np.corrcoef(pd_s, snn_s)[0, 1]
-        else:
-            corr = 1.0 if np.allclose(pd_s, snn_s) else 0.0
-            
-        # Sign agreement (both positive, both negative, or both near zero)
-        sign_agree = np.mean((snn_s * pd_s) >= 0)
-        
-        results["regimes"][regime] = {
-            "steer_mae": float(mae),
-            "steer_corr": float(corr),
-            "sign_agreement": float(sign_agree),
-            "samples": len(snn_s)
-        }
-        
-        print(f"{regime:<25} | {mae:<10.4f} | {corr:<10.4f} | {sign_agree:<10.2%} | {len(snn_s)}")
-
+        print(f"{regime:<25} | {data['steer_mae']:<10.4f} | {data['steer_corr']:<10.4f} | {data['sign_agreement']:<10.2%} | {data['samples']}")
     print("-" * 70)
-    print(f"Total falls: {falls}/{a.episodes} ({falls/a.episodes:.0%})")
+    print(f"Total falls: {falls}/{a.episodes} ({falls/max(1,a.episodes):.0%})")
 
-    # Save audit
+    from audit import AuditLog
     log = AuditLog("explain_snn_vs_pd", {"episodes": a.episodes, "gust": a.gust, "seed": a.seed})
-    log.add_result(results=results)
+    log.add_result(results=metrics)
     print("\naudit record:", log.save())
 
 if __name__ == "__main__":

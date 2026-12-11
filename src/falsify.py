@@ -61,7 +61,7 @@ def search(policy_kind, use_shield, budget, seed, archive_dir, hold=0.3):
     rng = np.random.default_rng(seed)
     best_x, best_m, evals, found, total_int = None, 9.9, 0, [], 0
     def evaluate(x):
-        nonlocal best_x, best_m, evals
+        nonlocal best_x, best_m, evals, total_int
         p = decode(x); m, fell, nint = simulate(p, policy_kind, use_shield, hold=hold); evals += 1; total_int += nint
         if m < best_m: best_x, best_m = x.copy(), m
         if fell: found.append({"params": p, "margin": m, "interventions": nint})

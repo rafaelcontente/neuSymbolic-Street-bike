@@ -92,19 +92,30 @@ class StreetBikeEnv(gym.Env):
         forward_y = 1.0 - 2.0 * (qx * qx + qz * qz)
         forward_z = 2.0 * (qy * qz + qw * qx)
         self.data.qfrc_applied[0:3] = np.array([forward_x, forward_y, forward_z]) * drive_act
-        # Perturbação lateral
+
+        # Perturbação lateral (external_roll_torque sobrepõe a rajada aleatória)
         if self.external_roll_torque is not None:
             self.data.qfrc_applied[4] = self.external_roll_torque(self.current_step * self.model.opt.timestep)
         elif self.np_random.random() < 0.05:
             self.data.qfrc_applied[4] = self.np_random.uniform(-50, 50)
         else:
             self.data.qfrc_applied[4] = 0.0
+
+        mujoco.mj_step(self.model, self.data)
+        self.current_step += 1
+
+        obs = self._get_obs()
+        roll_angle = obs[0]
+        vel_y = obs[4]
+        vel_error = self.target_vel - vel_y
+
+        reward = -(vel_error ** 2) - 5.0 * (roll_angle ** 2)
         terminated = abs(roll_angle) > 0.8 or self.data.qpos[2] < 0.3
         truncated = self.current_step >= self.max_steps
 
         reward += self.alive_bonus - (self.fall_penalty if terminated else 0.0)
 
-        return obs, reward, terminated, truncated, {}
+        return obs, float(reward), bool(terminated), bool(truncated), {}
 
     def render(self, mode="human"):
         pass

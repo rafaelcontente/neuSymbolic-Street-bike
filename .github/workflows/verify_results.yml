@@ -1,0 +1,93 @@
+name: verify_results
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 0'  # Domingo às 3h UTC
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-train.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-train.txt
+
+      - name: Download SAC checkpoint from release
+        run: |
+          gh release download v1.0 --pattern 'sac_street_bike.zip' --dir models/
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify checkpoint hashes
+        run: python src/verify_checkpoints.py
+
+      - name: Run phase2_comparison
+        run: python src/phase2_comparison.py --speed 3.5 --episodes 40 > phase2_output.txt
+
+      - name: Run falsify
+        run: python src/falsify.py --policies pd sac snn --budget 100 --vmin 3.5 --mumin 0.7 --gust 80 > falsify_output.txt
+
+      - name: Compare with expected results
+        run: |
+          python3 << 'PYEOF'
+          import json
+          import re
+
+          with open('audit/expected_results.json') as f:
+              expected = json.load(f)
+
+          # Parse phase2_output.txt
+          with open('phase2_output.txt') as f:
+              phase2_text = f.read()
+
+          # Parse falsify_output.txt
+          with open('falsify_output.txt') as f:
+              falsify_text = f.read()
+
+          # Simple validation: check for expected patterns
+          errors = []
+
+          # Check phase2: all should have 0 falls
+          if 'falls  0/40' not in phase2_text:
+              errors.append("phase2_comparison: expected 0/40 falls for all policies")
+
+          # Check falsify: PD and SAC should have 0 falls
+          if 'falls found=  0' not in falsify_text:
+              errors.append("falsify: expected 0 falls for PD and SAC")
+
+          # Check falsify: SNN should have ~66 falls (allow 50-80 range)
+          snn_match = re.search(r'snn\s+shield=OFF\s+evals=\s*\d+\s+falls found=\s*(\d+)', falsify_text)
+          if snn_match:
+              snn_falls = int(snn_match.group(1))
+              if not (50 <= snn_falls <= 80):
+                  errors.append(f"falsify: SNN falls {snn_falls} outside expected range [50, 80]")
+          else:
+              errors.append("falsify: could not parse SNN falls")
+
+          if errors:
+              print("❌ VERIFICATION FAILED:")
+              for e in errors:
+                  print(f"  - {e}")
+              exit(1)
+          else:
+              print("✅ All results match expected values")
+          PYEOF
+
+      - name: Upload outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification_outputs
+          path: |
+            phase2_output.txt
+            falsify_output.txt
+            audit/

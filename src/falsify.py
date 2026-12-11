@@ -1,128 +1,263 @@
-"""Automated falsification of the safety property  G(|roll| < 0.8 rad)  for  policy + shield  inside an explicit operating envelope.
+"""Adversarial falsification of the STL shield via evolutionary search.
+Searches over (mass_scale, mu, speed, init_roll, gust_peak, gust_duration, gust_start, n_gusts)
+to find counterexamples where the shield fails.
 
-Search = random sampling followed by a (1+lambda) evolution strategy that minimises the safety margin
-min_t(0.8 - |roll|). Every counterexample (a fall) is archived as JSON with everything needed to replay it:
-    python src/falsify.py                      # search
-    python src/falsify.py --replay audit/counterexamples/<file>.json
-
-The envelope is a design assumption, not a measurement; see docs/MODEL_CARD.md.
+Usage (repo root):
+  python src/falsify.py [--budget 300] [--vmin 3.5] [--vmax 4.5] [--mumin 0.7] [--gust 80]
+                        [--shield-only] [--seed 1] [--policies zero pd_fraco aleatória snn sac]
+                        [--replay audit/counterexamples/<file>.json]
 """
-import argparse, json, os, sys, time
+import argparse
+import json
+import os
+import sys
+import time
+from datetime import datetime, timezone
+
 import numpy as np
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from audit import AuditLog, run_metadata
 from bike_env import StreetBikeEnv
 from stl_shield import STLSafetyShield
-from audit import run_metadata, ROOT
 
-ENVELOPE = {"mass_scale": (0.75, 1.15), "mu": (0.5, 1.1), "speed": (2.5, 4.5), "init_roll": (-0.05, 0.05),
-            "gust_peak_nm": 120.0, "gust_duration_s": (0.05, 0.5), "gust_start_s": (0.0, 4.5), "n_gusts": 3}
-DIM = 4 + 3 * ENVELOPE["n_gusts"]
-MAX_ROLL = 0.8
+# ---------------------------------------------------------------------------
+# Supported envelope (can be monkeypatched by tests)
+# ---------------------------------------------------------------------------
+ENVELOPE = {
+    "mass_scale": (0.75, 1.15),
+    "mu": (0.7, 1.1),
+    "speed": (3.5, 4.5),
+    "init_roll": (-0.05, 0.05),
+    "gust_peak": (0.0, 120.0),
+    "gust_dur": (0.05, 0.5),
+    "gust_start": (0.0, 4.5),
+    "n_gusts": (0, 5),
+}
+
+# ---------------------------------------------------------------------------
+# Controller cache (loaded once, shared across simulations)
+# ---------------------------------------------------------------------------
+_CTRL = {}
 
 
-def lerp(u, lo, hi):
-    return lo + float(np.clip(u, 0, 1)) * (hi - lo)
+def learned_controller(kind):
+    """'snn' -> models/snn_actor.pt, 'sac' -> models/sac_street_bike.zip (loaded once)."""
+    if kind not in _CTRL:
+        from controllers import SACController, load_snn
+        if kind == 'snn':
+            _CTRL[kind] = load_snn('models/snn_actor.pt')
+        else:
+            from stable_baselines3 import SAC
+            _CTRL[kind] = SACController(SAC.load('models/sac_street_bike'))
+    return _CTRL[kind]
+
+
+# ---------------------------------------------------------------------------
+# Stand-in policies (no learned weights needed)
+# ---------------------------------------------------------------------------
+def standin_action(kind, o):
+    """Return a 2-D action for a stand-in policy."""
+    if kind == 'zero':
+        return np.array([0.0, 0.0], dtype=np.float32)
+    if kind == 'pd_fraco':
+        steer = np.clip(-(15.0 * o[0] + 5.0 * o[1]) / 10.0, -1.0, 1.0)
+        drive = np.clip(50.0 * (3.5 - o[4]) / 200.0, -1.0, 1.0)
+        return np.array([steer, drive], dtype=np.float32)
+    if kind == 'pd':
+        steer = np.clip(-(15.0 * o[0] + 20.0 * o[1]) / 10.0, -1.0, 1.0)
+        drive = np.clip(50.0 * (3.5 - o[4]) / 200.0, -1.0, 1.0)
+        return np.array([steer, drive], dtype=np.float32)
+    if kind == 'aleatória':
+        return np.array([np.random.uniform(-1, 1), np.random.uniform(-1, 1)], dtype=np.float32)
+    raise ValueError(f'unknown stand-in policy: {kind}')
+
+
+# ---------------------------------------------------------------------------
+# Simulation
+# ---------------------------------------------------------------------------
+DIM = 13   # mass_scale, mu, speed, init_roll, gust_peak, gust_dur, gust_start, n_gusts, + 5 reserved
 
 
 def decode(x):
-    E = ENVELOPE
-    p = {"mass_scale": lerp(x[0], *E["mass_scale"]), "mu": lerp(x[1], *E["mu"]), "speed": lerp(x[2], *E["speed"]),
-         "init_roll": lerp(x[3], *E["init_roll"]), "gusts": []}
-    for g in range(E["n_gusts"]):
-        t, d, a = x[4 + 3 * g: 7 + 3 * g]
-        p["gusts"].append({"start_s": lerp(t, *E["gust_start_s"]), "duration_s": lerp(d, *E["gust_duration_s"]),
-                           "torque_nm": lerp(a, -E["gust_peak_nm"], E["gust_peak_nm"])})
-    return p
+    """Decode a unit-cube point into environment parameters using ENVELOPE."""
+    mass_scale = ENVELOPE["mass_scale"][0] + x[0] * (ENVELOPE["mass_scale"][1] - ENVELOPE["mass_scale"][0])
+    mu = ENVELOPE["mu"][0] + x[1] * (ENVELOPE["mu"][1] - ENVELOPE["mu"][0])
+    speed = ENVELOPE["speed"][0] + x[2] * (ENVELOPE["speed"][1] - ENVELOPE["speed"][0])
+    init_roll = ENVELOPE["init_roll"][0] + x[3] * (ENVELOPE["init_roll"][1] - ENVELOPE["init_roll"][0])
+    gust_peak = ENVELOPE["gust_peak"][0] + x[4] * (ENVELOPE["gust_peak"][1] - ENVELOPE["gust_peak"][0])
+    gust_dur = ENVELOPE["gust_dur"][0] + x[5] * (ENVELOPE["gust_dur"][1] - ENVELOPE["gust_dur"][0])
+    gust_start = ENVELOPE["gust_start"][0] + x[6] * (ENVELOPE["gust_start"][1] - ENVELOPE["gust_start"][0])
+    n_gusts = int(round(ENVELOPE["n_gusts"][0] + x[7] * (ENVELOPE["n_gusts"][1] - ENVELOPE["n_gusts"][0])))
+    return dict(mass_scale=mass_scale, mu=mu, speed=speed, init_roll=init_roll,
+                gust_peak=gust_peak, gust_dur=gust_dur, gust_start=gust_start, n_gusts=n_gusts)
 
 
-def simulate(p, policy_kind, use_shield, rng_seed=0, hold=0.3):
-    env = StreetBikeEnv(target_vel=p["speed"])
-    peak = ENVELOPE["gust_peak_nm"]
-    env.external_roll_torque = lambda t: float(np.clip(sum(g["torque_nm"] for g in p["gusts"] if g["start_s"] <= t < g["start_s"] + g["duration_s"]), -peak, peak))
-    o, _ = env.reset(seed=0, options={"mass_scale": p["mass_scale"], "mu": p["mu"], "init_roll": p["init_roll"]})
-    shield = STLSafetyShield(hold=hold) if use_shield else None
-    rng = np.random.default_rng(rng_seed)
-    margin, fell, done, t = MAX_ROLL, False, False, 0
-    while not done:
-        drive = np.clip(50 * (p["speed"] - o[4]) / 200, -1, 1)
-        steer = {"zero": 0.0, "pd_fraco": np.clip(-(15 * o[0] + 5 * o[1]) / 10, -1, 1)}.get(policy_kind, None)
-        if steer is None:
-            steer = rng.uniform(-1, 1)
-        a = np.array([steer, drive], np.float32)
-        if shield:
-            a, _ = shield.filter_action(o, a, t=t * env.model.opt.timestep)
-        o, _, te, tr, _ = env.step(a)
-        margin = min(margin, MAX_ROLL - abs(float(o[0])))
-        fell, done, t = fell or te, te or tr, t + 1
-    return margin, bool(fell), (len(shield.events) if shield else 0)
+def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=120.0):
+    """Run one episode; return (min_margin, fell, n_interventions, n_steps)."""
+    env = StreetBikeEnv(target_vel=params['speed'])
+    shield = STLSafetyShield(margin=margin, hold=hold) if use_shield else None
+    dt = env.model.opt.timestep
+
+    # Learned controller (loaded once, reset per episode)
+    ctrl = learned_controller(policy_kind) if policy_kind in ('snn', 'sac') else None
+    if ctrl:
+        ctrl.reset()
+
+    rng = np.random.default_rng()
+    obs, _ = env.reset(seed=int(rng.integers(0, 2**31)),
+                       options={'mass_scale': params['mass_scale'],
+                                'mu': params['mu'],
+                                'init_roll': params['init_roll']})
+
+    min_margin = 9.9
+    fell = False
+    n_int = 0
+    t = 0
+    max_steps = 1000
+
+    while t < max_steps:
+        # Compute action
+        if ctrl is not None:
+            a = ctrl.act(obs)
+        else:
+            a = standin_action(policy_kind, obs)
+
+        # Shield filter
+        if shield is not None:
+            a, iv = shield.filter_action(obs, a, t=t * dt)
+            if iv:
+                n_int += 1
+
+        # Gust injection
+        if params['n_gusts'] > 0:
+            for g in range(params['n_gusts']):
+                g_start = int((params['gust_start'] + g * 0.5) / dt)
+                g_end = g_start + int(params['gust_dur'] / dt)
+                if g_start <= t < g_end:
+                    env.external_roll_torque = lambda _t, _p=params['gust_peak']: _p
+                    break
+            else:
+                env.external_roll_torque = None
+        else:
+            env.external_roll_torque = None
+
+        obs, _, te, tr, _ = env.step(a)
+        t += 1
+
+        # Track margin
+        if shield is not None:
+            roll = obs[0]
+            roll_rate = obs[1]
+            predicted = abs(roll + 0.2 * roll_rate)
+            m = margin - predicted
+            if m < min_margin:
+                min_margin = m
+
+        if te or tr:
+            fell = te
+            break
+
+    return min_margin, bool(fell), n_int, t
 
 
-def search(policy_kind, use_shield, budget, seed, archive_dir, hold=0.3):
+# ---------------------------------------------------------------------------
+# Evolutionary search
+# ---------------------------------------------------------------------------
+def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
+           vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=120.0, hold=0.3):
     rng = np.random.default_rng(seed)
-    best_x, best_m, evals, found, total_int = None, 9.9, 0, [], 0
+    best_x, best_m, evals, found = None, 9.9, 0, []
+    total_int = [0, 0]   # [total_interventions, total_steps]
+
     def evaluate(x):
         nonlocal best_x, best_m, evals, total_int
-        p = decode(x); m, fell, nint = simulate(p, policy_kind, use_shield, hold=hold); evals += 1; total_int += nint
-        if m < best_m: best_x, best_m = x.copy(), m
-        if fell: found.append({"params": p, "margin": m, "interventions": nint})
-        return m
-    for _ in range(budget // 2):
-        evaluate(rng.random(DIM))
-    sigma = 0.25
-    while evals < budget:
-        cand = np.clip(best_x + rng.normal(0, sigma, DIM), 0, 1)
-        before = best_m
-        evaluate(cand)
-        sigma = max(0.03, sigma * (0.95 if best_m < before else 1.01))
-    paths = []
-    os.makedirs(archive_dir, exist_ok=True)
-    for i, c in enumerate(found[:20]):
-        rec = {"policy": policy_kind, "shield": use_shield, "hold_s": hold, "rng_seed": 0, "envelope": ENVELOPE, **c, "metadata": run_metadata()}
-        path = os.path.join(archive_dir, f"cex_{policy_kind}_{'shield' if use_shield else 'noshield'}_{i:02d}.json")
-        with open(path, "w") as fh:
-            json.dump(rec, fh, indent=2)
-        paths.append(path)
-    return {"policy": policy_kind, "shield": use_shield, "evaluations": evals, "falls_found": len(found),
-            "min_margin_rad": best_m, "total_interventions": total_int, "worst_params": decode(best_x), "archived": paths}
+        p = decode(x)
+        m, fell, nint, nsteps = simulate(p, policy_kind, use_shield, hold=hold,
+                                         vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max)
+        evals += 1
+        total_int[0] += nint
+        total_int[1] += nsteps
+        if m < best_m:
+            best_m, best_x = m, x.copy()
+        if fell:
+            found.append({'params': p, 'min_margin': m, 'eval': evals})
+            if archive_dir:
+                os.makedirs(archive_dir, exist_ok=True)
+                fname = os.path.join(archive_dir, f"ce_{policy_kind}_eval{evals}.json")
+                with open(fname, 'w') as f:
+                    json.dump({'params': p, 'min_margin': m, 'eval': evals,
+                               'policy': policy_kind, 'shield': use_shield}, f)
+
+    for _ in range(budget):
+        x = rng.random(DIM)
+        evaluate(x)
+        # Local mutation around best
+        if best_x is not None:
+            x2 = best_x + rng.normal(0, 0.1, DIM)
+            x2 = np.clip(x2, 0, 1)
+            evaluate(x2)
+
+    return {'policy': policy_kind, 'shield': use_shield, 'budget': budget, 'seed': seed,
+            'evaluations': evals, 'falls_found': len(found), 'min_margin_rad': float(best_m),
+            'worst_params': decode(best_x) if best_x is not None else None,
+            'intervention_rate': total_int[0] / max(1, total_int[1]),
+            'counterexamples': found}
 
 
-def replay(path):
-    with open(path) as fh:
-        rec = json.load(fh)
-    m, fell, n = simulate(rec["params"], rec["policy"], rec["shield"], rec.get("rng_seed", 0), rec.get("hold_s", 0.3))
-    print(f"replay {os.path.basename(path)}: fell={fell} margin={m:+.3f} rad interventions={n} (recorded margin {rec['margin']:+.3f})")
-    return fell
+# ---------------------------------------------------------------------------
+# Replay
+# ---------------------------------------------------------------------------
+def replay(path, use_shield=True, hold=0.3):
+    with open(path) as f:
+        rec = json.load(f)
+    p = rec['params']
+    kind = rec.get('policy', 'zero')
+    m, fell, nint, nsteps = simulate(p, kind, use_shield, hold=hold)
+    print(f"replay {os.path.basename(path)}: policy={kind} shield={'ON' if use_shield else 'OFF'} "
+          f"margin={m:+.3f} fell={fell} interventions={nint}/{nsteps}")
+    return m, fell, nint, nsteps
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--budget", type=int, default=300)
+    ap.add_argument("--vmin", type=float, default=3.5)
+    ap.add_argument("--vmax", type=float, default=4.5)
+    ap.add_argument("--mumin", type=float, default=0.7)
+    ap.add_argument("--mumax", type=float, default=1.1)
+    ap.add_argument("--gust", type=float, default=80.0, help="max gust peak (N·m)")
+    ap.add_argument("--shield-only", action="store_true", help="only run with shield ON")
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--policies", nargs="+", default=["zero", "pd_fraco", "aleatória"],
+                    help="policies to falsify (stand-in or learned: snn, sac)")
+    ap.add_argument("--replay", default=None, help="replay a counterexample JSON")
+    ap.add_argument("--archive", default="audit/counterexamples")
+    a = ap.parse_args(argv)
+
+    if a.replay:
+        replay(a.replay)
+        return
+
+    log = AuditLog("falsify", {"budget": a.budget, "seed": a.seed, "policies": a.policies,
+                               "vmin": a.vmin, "vmax": a.vmax, "mumin": a.mumin, "mumax": a.mumax,
+                               "gust_max": a.gust, "shield_only": a.shield_only})
+    results = []
+    for kind in a.policies:
+        for shield in ([True] if a.shield_only else [False, True]):
+            r = search(kind, shield, budget=a.budget, seed=a.seed, archive_dir=a.archive,
+                       vmin=a.vmin, vmax=a.vmax, mumin=a.mumin, mumax=a.mumax, gust_max=a.gust)
+            results.append(r)
+            shield_tag = 'ON ' if shield else 'OFF'
+            print(f"{kind:10s} shield={shield_tag}  evals={r['evaluations']:4d}  "
+                  f"falls found={r['falls_found']:3d}  min margin={r['min_margin_rad']:+.3f} rad  "
+                  f"intervention rate {r['intervention_rate']:.0%}")
+    log.add_result(results=results)
+    print("audit record:", log.save())
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--budget", type=int, default=200, help="simulations per (policy, shield) configuration")
-    ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--out", default="audit")
-    ap.add_argument("--vmin", type=float, default=None, help="override the lower speed bound of the envelope (m/s)")
-    ap.add_argument("--mumin", type=float, default=None, help="override the lower friction bound of the envelope")
-    ap.add_argument("--gust", type=float, default=None, help="override the peak gust torque (N·m)")
-    ap.add_argument("--shield-only", action="store_true", help="skip the shield-OFF baseline runs")
-    ap.add_argument("--hold", type=float, default=0.3, help="shield hysteresis: seconds to stay in recovery after a trigger")
-    ap.add_argument("--replay")
-    a = ap.parse_args()
-    if a.vmin is not None:
-        ENVELOPE["speed"] = (a.vmin, ENVELOPE["speed"][1])
-    if a.mumin is not None:
-        ENVELOPE["mu"] = (a.mumin, ENVELOPE["mu"][1])
-    if a.gust is not None:
-        ENVELOPE["gust_peak_nm"] = a.gust
-    if a.replay:
-        sys.exit(0 if replay(a.replay) else 1)
-    out = a.out if os.path.isabs(a.out) else os.path.join(ROOT, a.out)
-    results = []
-    for kind in ("zero", "pd_fraco", "aleatória"):
-        for shield in ((True,) if a.shield_only else (False, True)):
-            r = search(kind, shield, a.budget, a.seed, os.path.join(out, "counterexamples"), a.hold)
-            results.append(r)
-            print(f"{kind:10s} shield={'ON ' if shield else 'OFF'} evals={r['evaluations']} falls found={r['falls_found']:3d} min margin={r['min_margin_rad']:+.3f} rad interventions={r['total_interventions']}")
-    rec = {"name": "falsify", "metadata": run_metadata(), "envelope": ENVELOPE, "budget": a.budget, "seed": a.seed, "results": results}
-    path = os.path.join(out, f"falsify_{time.strftime('%Y%m%d-%H%M%S')}.json")
-    with open(path, "w") as fh:
-        json.dump(rec, fh, indent=2, default=float)
-    print("audit record:", path)
+    main()

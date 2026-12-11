@@ -99,8 +99,8 @@ Realistic mass, rake, trail and tyre friction, guarded by an automated **pytest 
 | MuJoCo bike model | ![tested](https://img.shields.io/badge/-verified%20by%20tests-2ea44f?style=flat-square) | Realistic mass, wheelbase, rake, trail and friction; no real-vehicle data. |
 | `StreetBikeEnv` | ![verified](https://img.shields.io/badge/-verified-2ea44f?style=flat-square) | Roll about the forward axis, inertia-consistent randomisation, configurable `target_vel`. |
 | STL safety shield | ![tested](https://img.shields.io/badge/-verified%20by%20tests-2ea44f?style=flat-square) | Early PD override with 0.3 s hysteresis; no counterexample found inside the Supported Envelope, counterexamples exist outside it. |
-| SAC policy | ![retrain](https://img.shields.io/badge/-needs%20retraining-F4A300?style=flat-square) | Old checkpoints were trained on the previous, incorrect environment. |
-| SNN policy | ![retrain](https://img.shields.io/badge/-needs%20retraining-F4A300?style=flat-square) | Distilled from SAC; earlier metrics (e.g. spikes/step) no longer apply. |
+| SAC policy | ![not converged](https://img.shields.io/badge/-did%20not%20converge-D62828?style=flat-square) | 190 k steps at 3.5 m/s: 40/40 falls without the shield. Retraining ideas in the roadmap. |
+| SNN policy | ![partial](https://img.shields.io/badge/-trained%20(PD%20clone)-F4A300?style=flat-square) | 4/40 falls (default gusts), 99/100 under adversarial gusts without the shield. |
 | DVS emulator | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Event generation from state changes (see [limitations](#-known-limitations)). |
 | C++ trajectory simulator | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Simplified pendulum model, independent from MuJoCo. |
 | Dashboards | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Trajectory viewer + standalone JavaScript simulator, validator and scenario calculator. |
@@ -424,7 +424,7 @@ Located in `web_dashboard/`:
 
 ## 🗺️ Roadmap
 
-- [ ] Retrain SAC and the SNN at 2.5–4 m/s; report returns, falls and SNN activity with confidence intervals over fixed seeds
+- [ ] Make the SAC converge (more steps, frame skip, PD warm start); retrain the SNN with adversarial gusts and several training seeds; keep reporting fall rate **and** intervention rate
 - [ ] Evaluate learned policies with and without the shield (intervention rate, fall reduction)
 - [ ] Speed-varying curriculum and target speed in the observation
 - [ ] Model mismatch (mass, CoG, friction estimation error) in the MuJoCo evaluation

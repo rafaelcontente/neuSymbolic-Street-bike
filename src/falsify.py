@@ -111,6 +111,9 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
                                 'mu': params['mu'],
                                 'init_roll': params['init_roll']})
 
+    # Pre-calculate gust signs (one per pulse)
+    gust_signs = [1.0 if rng.random() > 0.5 else -1.0 for _ in range(params['n_gusts'])]
+
     min_margin = 9.9
     fell = False
     n_int = 0
@@ -130,14 +133,13 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
             if iv:
                 n_int += 1
 
-        # Gust injection
+        # Gust injection (sign drawn once per pulse)
         if params['n_gusts'] > 0:
             for g in range(params['n_gusts']):
                 g_start = int((params['gust_start'] + g * 0.5) / dt)
                 g_end = g_start + int(params['gust_dur'] / dt)
                 if g_start <= t < g_end:
-                    sign = 1.0 if rng.random() > 0.5 else -1.0
-                    env.external_roll_torque = lambda _t, _p=params['gust_peak'], _s=sign: _s * _p
+                    env.external_roll_torque = lambda _t, _p=params['gust_peak'], _s=gust_signs[g]: _s * _p
                     break
             else:
                 env.external_roll_torque = None

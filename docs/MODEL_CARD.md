@@ -15,8 +15,7 @@ SAC and spiking-network (SNN) policies for speed tracking and balance at 3.5 m/s
 ## What the results mean
 - **R1 is about the shield, not the policies.** With the shield active from a predicted roll of 0.05 rad and a 0.3 s hold, the closed loop is mostly the PD recovery
   controller. R1 states that *PD recovery + stand-in policies* did not fall inside the Supported Envelope. It does not state that SAC or the SNN are safe.
-- **Always read the fall rate together with the intervention rate.** Measured: SAC 0/40 falls with or without the shield (0% intervention); SNN 0/40 with
-  10 % overridden under default gusts, and 0/100 with 67 % overridden under adversarial gusts (99/100 falls without the shield).
+- **Always read the fall rate together with the intervention rate.** Measured: SAC 0/40 falls with or without the shield (0% intervention); SNN 0/40 with 10 % overridden under default gusts. Under adversarial falsification (80 N·m gusts), the nominal SNN falls 84/100, adversarial training reduces this to 66/100, but further training hits a generalization ceiling (94/100). The shield is required to reach 0/100 falls (39 % intervention rate).
 - **The SNN is a clone of the PD**, trained by behaviour cloning; it inherits its behaviour in benign conditions but not its robustness.
 - **The SAC converged** (500k steps, shaped reward). It achieves 0/40 falls and 0/100 under adversarial falsification without the shield, matching the PD baseline.
 

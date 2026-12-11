@@ -47,9 +47,7 @@ Adversarial falsification inside the SE (`falsify.py`, 100 simulations per row, 
 | PD alone | 0/100 | 0 % |
 | PD + shield | 0/100 | 23 % |
 
-Conclusions that the data supports: the SNN reproduces the PD under benign gusts but is **not robust to adversarial gusts**, while its teacher is; with the shield it does not fall,
-but the PD recovery controller carries most of the work. The SAC converged within 500 k steps and is robust to adversarial gusts. Training details: the first SNN training adapted its weights online during each episode and
-looked good while the frozen network fell 20/20, so it was replaced by offline training; DAgger rounds made the student worse (validation falls 0/8, 2/8, 8/8, 8/8), so round 0 was kept.
+Conclusions that the data supports: the SNN reproduces the PD under benign gusts but is **not robust to adversarial gusts**, while its teacher is. Adversarial training reduces SNN falls from 84 % to 66 % under worst-case gusts, but further training hits a generalization ceiling (rebounding to 94 %), indicating a fundamental limit of behavior cloning for safety-critical policies. The SAC converged within 500 k steps and is robust to adversarial gusts. With the shield, the SNN does not fall, but the PD recovery controller carries most of the work (39 % intervention rate). Training details: the first SNN training adapted its weights online during each episode and looked good while the frozen network fell 20/20, so it was replaced by offline training; DAgger rounds made the student worse (validation falls 0/8, 2/8, 8/8, 8/8), so round 0 was kept.
 
 ## Known falsifications (outside the SE — not supported)
 - Speed < 3.5 m/s: counterexamples found (v ≥ 3.0: dozens per 300 simulations; v ≥ 2.5: more).

@@ -1,21 +1,52 @@
+# Dependencies
 venv/
 .venv/
 __pycache__/
 *.pyc
-.pytest_cache/
+*.pyo
+
+# Build
 build/
-*.so
-*.o
-*.zip
-*.pkl
-logs/
-trajectory.json
-sim/moto_sim
-audit/*
-!audit/.gitkeep
+dist/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Models (LFS handles .pt, but ignore experimental variants)
 models/snn_actor_*_backup.pt
 models/snn_actor_*_norm.pt
 models/snn_actor_*_longer.pt
 models/snn_actor_*_robust.pt
+
+# Audit: ignore large traces and per-run JSONs, keep metadata
+audit/*.jsonl
+audit/counterexamples/
+audit/phase2_comparison_*.json
+audit/falsify_*.json
+audit/train_snn_*.json
+audit/train_sac_*.json
+audit/explain_snn_vs_pd_*.json
+audit/eval_shield_*.json
+audit/eval_shield_*.trace.jsonl
+audit/eval_trained_*.trace.jsonl
+audit/phase2_comparison_*.trace.jsonl
+audit/train_snn_*.trace.jsonl
+audit/traceability_latest.json
+audit/traceability_latest.md
+audit/runs_summary.json
+
+# Figures: keep PDFs, ignore PNGs
 figures/*.png
-!figures/*.pdf
+
+# Keep these audit files
+!audit/.gitkeep
+!audit/checkpoint_hashes.json
+!audit/expected_results.json
+logs/

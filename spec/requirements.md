@@ -21,7 +21,8 @@ total roll torque clipped at ±80 N·m · shield `hold = 0.3 s`. This envelope i
 | **R5** | The physical model stays inside realistic parameter ranges. | `test_model.py` (7 tests) | See `PARAMETERS.md`. | CI | verified by test |
 | **R6** | The agreement between a learned policy and the PD reference is measurable (MAE, correlation, sign agreement, by roll regime). | `src/explain_snn_vs_pd.py` | **Measured:** Nominal SNN imitates well (Steer MAE 0.03). Under 80 N·m gusts, correlation drops to 0.00 and MAE spikes to 0.46 in critical roll regimes (≥0.3 rad), explaining the generalization ceiling. | Recorded | verified |
 | **R7** | Every evaluation reports the **fall rate and the shield intervention rate** together, with a 95 % confidence interval, on fixed held-out seeds. | `test_r7_evaluation_reports_fall_rate_and_intervention_rate` | `src/evaluation.py`; used by `phase2_comparison.py`, `test_shield.py`, `train_*`. | CI | verified by test |
-| **R8** | Learned policies (SAC, SNN) keep the bike upright at 3.5 m/s **without** the shield. | `src/phase2_comparison.py`, `src/falsify.py --policies snn` | See "Learned-policy evidence". | Recorded | **not met** |
+| **R8a** | SAC keeps the bike upright at 3.5 m/s **without** the shield. | `src/phase2_comparison.py`, `src/falsify.py --policies sac` | 0/40 falls (nominal), 0/100 falls (adversarial falsification). | Recorded | **met** |
+| **R8b** | SNN keeps the bike upright at 3.5 m/s **without** the shield. | `src/phase2_comparison.py`, `src/falsify.py --policies snn` | 0/40 falls (nominal), 66/100 falls (adversarial falsification). Adversarial training reduces but does not eliminate failures. | Recorded | **not met** |
 
 ## What R1 proves — and what it does not
 With the shield active from a predicted roll of 0.05 rad and a 0.3 s hold, the closed loop is mostly the PD recovery controller.

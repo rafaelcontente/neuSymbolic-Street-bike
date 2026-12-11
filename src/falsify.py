@@ -95,7 +95,7 @@ def decode(x, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0):
                 gust_peak=gust_peak, gust_dur=gust_dur, gust_start=gust_start, n_gusts=n_gusts)
 
 
-def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0, rng=None, gust_signs=None):
+def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0, rng=None, gust_signs=None, env_seed=None, random_seed=None):
     """Run one episode; return (min_margin, fell, n_interventions, n_steps)."""
     env = StreetBikeEnv(target_vel=params['speed'])
     shield = STLSafetyShield(margin=margin, hold=hold) if use_shield else None
@@ -106,8 +106,14 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
     if ctrl:
         ctrl.reset()
 
-    rng = rng if rng is not None else np.random.default_rng()
-    obs, _ = env.reset(seed=int(rng.integers(0, 2**31)),
+    # Use provided seeds for exact replay, otherwise draw from rng
+    if env_seed is None:
+        env_seed = int(rng.integers(0, 2**31)) if rng else 42
+    
+    # Dedicated RNG for random policy to ensure exact replay independent of search sequence
+    action_rng = np.random.default_rng(random_seed) if random_seed is not None else rng
+    
+    obs, _ = env.reset(seed=env_seed,
                        options={'mass_scale': params['mass_scale'],
                                 'mu': params['mu'],
                                 'init_roll': params['init_roll']})
@@ -127,7 +133,7 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
         if ctrl is not None:
             a = ctrl.act(obs)
         else:
-            a = standin_action(policy_kind, obs, rng)
+            a = standin_action(policy_kind, obs, rng=action_rng)
 
         # Shield filter
         if shield is not None:
@@ -179,12 +185,15 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
         nonlocal best_x, best_m, evals, total_int
         p = decode(x, vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max)
         
-        # Generate gust signs here so we can save them for exact replay
+        # Draw seeds explicitly to guarantee exact replay, decoupled from search RNG sequence
+        current_env_seed = int(rng.integers(0, 2**31))
+        current_random_seed = int(rng.integers(0, 2**31)) if policy_kind == 'random' else None
         current_gust_signs = [1.0 if rng.random() > 0.5 else -1.0 for _ in range(p['n_gusts'])]
         
         m, fell, nint, nsteps = simulate(p, policy_kind, use_shield, hold=hold,
                                          vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max, 
-                                         rng=rng, gust_signs=current_gust_signs)
+                                         rng=rng, gust_signs=current_gust_signs, 
+                                         env_seed=current_env_seed, random_seed=current_random_seed)
         evals += 1
         total_int[0] += nint
         total_int[1] += nsteps
@@ -200,7 +209,8 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
                     json.dump({'params': {k: float(v) if isinstance(v, (float, int)) else v for k, v in p.items()},
                                'min_margin': float(m), 'eval': int(evals),
                                'policy': policy_kind, 'shield': bool(use_shield),
-                               'seed': int(seed),
+                               'env_seed': current_env_seed,
+                               'random_seed': current_random_seed,
                                'gust_signs': current_gust_signs}, f)
 
     for _ in range(budget):
@@ -228,16 +238,19 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
 # Replay
 # ---------------------------------------------------------------------------
 def replay(path, hold=0.3):
-    """Replay a counterexample JSON. Reads shield state, seed, and gust_signs for exact reproduction."""
+    """Replay a counterexample JSON. Uses explicit seeds for bit-exact reproduction."""
     with open(path) as f:
         rec = json.load(f)
     p = rec['params']
     kind = rec.get('policy', 'zero')
     use_shield = rec.get('shield', True)
-    seed = rec.get('seed', 1)
+    env_seed = rec.get('env_seed', 42)
+    random_seed = rec.get('random_seed', None)
     gust_signs = rec.get('gust_signs', None)
-    rng = np.random.default_rng(seed)
-    m, fell, nint, nsteps = simulate(p, kind, use_shield, hold=hold, rng=rng, gust_signs=gust_signs)
+    
+    # No need to reconstruct the search rng; we use the explicit seeds for exact replay
+    m, fell, nint, nsteps = simulate(p, kind, use_shield, hold=hold, 
+                                     env_seed=env_seed, random_seed=random_seed, gust_signs=gust_signs)
     print(f"replay {os.path.basename(path)}: policy={kind} shield={'ON' if use_shield else 'OFF'} "
           f"margin={m:+.3f} fell={fell} interventions={nint}/{nsteps}")
     return m, fell, nint, nsteps

@@ -23,6 +23,7 @@ jobs:
 
       - name: Download SAC checkpoint from release
         run: |
+          mkdir -p models
           gh release download v1.0 --pattern 'sac_street_bike.zip' --dir models/
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -31,56 +32,13 @@ jobs:
         run: python src/verify_checkpoints.py
 
       - name: Run phase2_comparison
-        run: python src/phase2_comparison.py --speed 3.5 --episodes 40 > phase2_output.txt
+        run: python src/phase2_comparison.py --speed 3.5 --episodes 40
 
       - name: Run falsify
-        run: python src/falsify.py --policies pd sac snn --budget 100 --vmin 3.5 --mumin 0.7 --gust 80 > falsify_output.txt
+        run: python src/falsify.py --policies pd sac snn --budget 100 --vmin 3.5 --mumin 0.7 --gust 80
 
       - name: Compare with expected results
-        run: |
-          python3 << 'PYEOF'
-          import json
-          import re
-
-          with open('audit/expected_results.json') as f:
-              expected = json.load(f)
-
-          # Parse phase2_output.txt
-          with open('phase2_output.txt') as f:
-              phase2_text = f.read()
-
-          # Parse falsify_output.txt
-          with open('falsify_output.txt') as f:
-              falsify_text = f.read()
-
-          # Simple validation: check for expected patterns
-          errors = []
-
-          # Check phase2: all should have 0 falls
-          if 'falls  0/40' not in phase2_text:
-              errors.append("phase2_comparison: expected 0/40 falls for all policies")
-
-          # Check falsify: PD and SAC should have 0 falls
-          if 'falls found=  0' not in falsify_text:
-              errors.append("falsify: expected 0 falls for PD and SAC")
-
-          # Check falsify: SNN should have ~66 falls (allow 50-80 range)
-          snn_match = re.search(r'snn\s+shield=OFF\s+evals=\s*\d+\s+falls found=\s*(\d+)', falsify_text)
-          if snn_match:
-              snn_falls = int(snn_match.group(1))
-              if not (50 <= snn_falls <= 80):
-                  errors.append(f"falsify: SNN falls {snn_falls} outside expected range [50, 80]")
-          else:
-              errors.append("falsify: could not parse SNN falls")
-
-          if errors:
-              print("❌ VERIFICATION FAILED:")
-              for e in errors:
-                  print(f"  - {e}")
-              exit(1)
-          else:
-              print("✅ All results match expected values")
-          PYEOF
+        run: python src/verify_audit.py
 
       - name: Upload outputs
         if: always()
@@ -88,6 +46,5 @@ jobs:
         with:
           name: verification_outputs
           path: |
-            phase2_output.txt
-            falsify_output.txt
-            audit/
+            audit/phase2_comparison_*.json
+            audit/falsify_*.json

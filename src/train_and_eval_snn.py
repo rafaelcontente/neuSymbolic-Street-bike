@@ -12,6 +12,10 @@ import torch.nn as nn
 import torch.optim as optim
 
 # Adjust these imports to match your exact project structure
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from src.bike_env import StreetBikeEnv
 from src.stl_shield import STLSafetyShield
 # from src.snn_actor import SNNActor  # Uncomment/adjust to your actual SNN class name

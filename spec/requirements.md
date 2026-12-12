@@ -46,10 +46,22 @@ Adversarial falsification inside the SE (`falsify.py`, 200 simulations per row, 
 | PD | ON | 0/200 | +0.439 rad | 25 % | N/A (stand-in) |
 | SAC | OFF | 0/200 | +0.668 rad | 0 % | `sac_actor.pt` (LFS) |
 | SAC | ON | 0/200 | +0.539 rad | 27 % | `sac_actor.pt` (LFS) |
-| SNN | OFF | 139/200 (69.5 %) | -0.866 rad | 0 % | `snn_actor.pt` (LFS, SHA-256: `9a974559a884146a`) |
-| SNN | ON | 0/200 | +0.468 rad | 50 % | `snn_actor.pt` (LFS, SHA-256: `9a974559a884146a`) |
+| SNN (seed 0) | OFF | 187/200 (93.5 %) | -0.886 rad | 0 % | `snn_candidate_seed0.pt` |
+| SNN (seed 0) | ON | 0/200 | +0.598 rad | 53 % | `snn_candidate_seed0.pt` |
+| SNN (seed 1000) | OFF | 175/200 (87.5 %) | -0.879 rad | 0 % | `snn_candidate_seed1000.pt` |
+| SNN (seed 1000) | ON | 0/200 | +0.543 rad | 59 % | `snn_candidate_seed1000.pt` |
+| SNN (seed 2000) | OFF | 165/200 (82.5 %) | -0.856 rad | 0 % | `snn_candidate_seed2000.pt` |
+| SNN (seed 2000) | ON | 0/200 | +0.432 rad | 54 % | `snn_candidate_seed2000.pt` |
+| SNN (seed 3000) | OFF | 166/200 (83.0 %) | -0.831 rad | 0 % | `snn_candidate_seed3000.pt` |
+| SNN (seed 3000) | ON | 0/200 | +0.313 rad | 53 % | `snn_candidate_seed3000.pt` |
+| SNN (seed 4000) | OFF | 185/200 (92.5 %) | -0.865 rad | 0 % | `snn_candidate_seed4000.pt` |
+| SNN (seed 4000) | ON | 0/200 | +0.324 rad | 67 % | `snn_candidate_seed4000.pt` |
 
-Conclusions that the data supports: the SNN reproduces the PD under benign gusts but is **not robust to adversarial gusts** (139/200 falls, 69.5 %), while its teacher is. This fragility reflects the current training regime limitation (single seed, no adversarial gusts during training, 8-episode validation), not a fundamental limit of behavior cloning. The SAC converged within 500 k steps and is robust to adversarial gusts. With the shield, the SNN does not fall, but the PD recovery controller carries most of the work (50 % intervention rate). Training details: the first SNN training adapted its weights online during each episode and looked good while the frozen network fell 20/20, so it was replaced by offline training; DAgger rounds made the student worse (validation falls 0/8, 2/8, 8/8, 8/8), so round 0 was kept.
+**Multi-seed statistics (5 seeds, 200 evaluations each):**
+- Without shield: median 175/200 (87.5%), range 165-187 (82.5%-93.5%)
+- With shield: median 0/200 (0%), range 0-0 (0%-0%), intervention rate 53-67%
+
+Conclusions that the data supports: the SNN reproduces the PD under benign gusts but is **not robust to adversarial gusts** (multi-seed median 175/200 falls, 87.5%, range 82.5%-93.5%), while its teacher is. This fragility is consistent across 5 different training seeds, demonstrating that behaviour cloning under this regime cannot generalize to adversarial falsification. The SAC converged within 500 k steps and is robust to adversarial gusts. With the shield, the SNN does not fall (0/200 in all 5 seeds), but the PD recovery controller carries most of the work (median 54% intervention rate, range 53-67%). Training details: the first SNN training adapted its weights online during each episode and looked good while the frozen network fell 20/20, so it was replaced by offline training; DAgger rounds made the student worse (validation falls 0/8, 2/8, 8/8, 8/8), so round 0 was kept.
 
 
 ## Known falsifications (outside the SE — not supported)

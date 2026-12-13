@@ -29,7 +29,7 @@ section{padding:54px 0;border-top:1px solid var(--line)}
   background:radial-gradient(1200px 500px at 70% -10%,#1a2547 0%,transparent 60%)}
 .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
 .btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:700;
-  border:1px solid var(--line);color:var(--txt);background:var(--panel)}
+  border:1px solid var(--line);color:var(--txt);background:var(--panel);cursor:pointer}
 .btn.primary{background:var(--orange);color:#1a1200;border-color:var(--orange)}
 .btn:hover{text-decoration:none;transform:translateY(-1px)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
@@ -41,7 +41,6 @@ section{padding:54px 0;border-top:1px solid var(--line)}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:26px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
 .card .ico{font-size:24px}
-/* gust sim */
 .simrow{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-top:22px}
 canvas{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
   width:100%;max-width:520px;height:260px;display:block}
@@ -56,7 +55,6 @@ canvas{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
 input:checked + .switch{background:var(--green)}
 input:checked + .switch::after{left:23px}
 input{display:none}
-/* scoreboard */
 .sb-head{display:flex;gap:10px;align-items:center;margin:18px 0}
 .sb{display:grid;gap:12px;margin-top:10px}
 .sb-row{display:grid;grid-template-columns:90px 1fr 130px 130px;gap:14px;align-items:center;
@@ -69,7 +67,6 @@ input{display:none}
 .sb-num{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--dim)}
 .sb-num b{color:var(--txt)}
 @media(max-width:680px){.sb-row{grid-template-columns:70px 1fr;grid-auto-rows:auto}}
-/* code */
 pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
   padding:18px;overflow:auto;font-family:ui-monospace,Menlo,monospace;font-size:14px;position:relative}
 pre .cmt{color:var(--dim)}
@@ -80,14 +77,21 @@ footer{padding:40px 0;color:var(--dim);font-size:14px;border-top:1px solid var(-
   font-size:12px;color:var(--dim);margin:2px}
 .note{background:rgba(255,154,31,.08);border:1px solid rgba(255,154,31,.35);
   border-radius:10px;padding:12px 16px;font-size:14px;color:var(--txt)}
+.callout{border-left:4px solid var(--orange);background:rgba(255,154,31,.06);
+  border-radius:0 10px 10px 0;padding:14px 18px;margin:18px 0;font-size:15px}
+.callout.warn{border-left-color:var(--red);background:rgba(255,93,93,.06)}
+.callout.ok{border-left-color:var(--green);background:rgba(61,220,132,.06)}
+table.trade{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+table.trade th,table.trade td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+table.trade th{color:var(--dim);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
 </style>
 </head>
 <body>
 
 <header class="wrap hero">
-  <div class="eyebrow">Open-source research testbed · Apache-2.0</div>
+  <div class="eyebrow">Open-source research testbed · MIT License</div>
   <h1>Can a brain-inspired controller keep an unstable motorcycle upright — and can we prove it stays safe?</h1>
-  <p class="lead">A MuJoCo motorcycle, a SAC agent and a spiking neural network, guarded by a formally specified runtime safety shield. Adversarial search tries to break it, every run leaves an audit trail, and the repository reports its failures as loudly as its wins.</p>
+  <p class="lead">A MuJoCo motorcycle, a SAC agent and a spiking neural network, guarded by a formally specified STL runtime safety shield. Adversarial search tries to break it, every run leaves an audit trail, and the repository reports its failures as loudly as its wins.</p>
   <div class="btns">
     <a class="btn primary" href="#try">Run it in 60 seconds</a>
     <a class="btn" href="https://github.com/rafaelcontente/neuSymbolic-Street-bike">★ Star on GitHub</a>
@@ -147,7 +151,25 @@ footer{padding:40px 0;color:var(--dim);font-size:14px;border-top:1px solid var(-
   </div>
   <div class="sb" id="sb"></div>
   <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. An adversarially trained SNN still fell 139/200 (69.5%).</p>
-  <p class="note"><b>The takeaway:</b> SAC holds the bike on its own. The spiking network imitates its PD teacher in calm weather but breaks under adversarial gusts — and with the shield it never falls, because the shield drives 53–67% of the time. The repo makes you read both numbers together.</p>
+  <div class="note"><b>The takeaway:</b> SAC holds the bike on its own. The spiking network imitates its PD teacher in calm weather but breaks under adversarial gusts — and with the shield it never falls, because the shield drives 53–67% of the time. The repo makes you read both numbers together.</div>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">Why the SNN exists</div>
+  <h2>The neuromorphic trade-off: energy vs CPU speed</h2>
+  <p class="sub">The SNN is not "worse" than a standard MLP — it is optimized for a different metric. On neuromorphic hardware, where each spike costs ~1 pJ and each MAC costs ~100 pJ, the SNN is orders of magnitude more energy-efficient.</p>
+  <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-top:20px">
+    <img src="docs/snn_mlp_tradeoff.png" alt="SNN vs MLP Trade-off" style="flex:1;min-width:300px;max-width:520px;border-radius:12px;border:1px solid var(--line)"/>
+    <div style="flex:1;min-width:300px">
+      <table class="trade">
+        <tr><th>Metric</th><th>MLP (Dense)</th><th>SNN (Sparse)</th><th>Winner</th></tr>
+        <tr><td>Synaptic Ops / step</td><td>4,544 MACs</td><td>~1,598 events</td><td style="color:var(--green)">🟢 SNN (64.8% fewer)</td></tr>
+        <tr><td>Spikes / decision</td><td>N/A (dense)</td><td>25 spikes</td><td style="color:var(--green)">🟢 SNN</td></tr>
+        <tr><td>Latency on CPU</td><td>38 μs</td><td>633 μs</td><td style="color:var(--red)">🔴 MLP (15× faster)</td></tr>
+      </table>
+      <p class="sub" style="margin-top:12px;font-size:14px"><b>The takeaway:</b> The SNN is slower on CPU because PyTorch is optimized for dense math. But for low-power, safety-critical edge devices, the SNN + STL shield is the ideal combination.</p>
+    </div>
+  </div>
 </section>
 
 <section class="wrap">
@@ -155,8 +177,8 @@ footer{padding:40px 0;color:var(--dim);font-size:14px;border-top:1px solid var(-
   <h2>Building a trustworthy model meant catching our own mistakes</h2>
   <p class="sub">All of them are fixed, tested and documented.</p>
   <div class="grid3">
-    <div class="card"><h3>Fork through the floor</h3><p class="sub">The original fork penetrated the ground (≈ 36 kN contact force) and braked the bike in 0.1 s — so “no controller” never fell.</p></div>
-    <div class="card"><h3>Roll about the wrong axis</h3><p class="sub">The environment measured pitch, not roll. Every “roll” metric and shield threshold was about the wrong rotation.</p></div>
+    <div class="card"><h3>Fork through the floor</h3><p class="sub">The original fork penetrated the ground (≈ 36 kN contact force) and braked the bike in 0.1 s — so "no controller" never fell.</p></div>
+    <div class="card"><h3>Roll about the wrong axis</h3><p class="sub">The environment measured pitch, not roll. Every "roll" metric and shield threshold was about the wrong rotation.</p></div>
     <div class="card"><h3>56 kg wheels</h3><p class="sub">A density slip made each wheel weigh as much as a person and dominated the gyroscopic effect. Now 12 kg and 10 kg.</p></div>
     <div class="card"><h3>Tests that tested nothing</h3><p class="sub">Reset options were silently ignored, so two requirements passed vacuously. The env now raises on unknown options.</p></div>
   </div>
@@ -168,10 +190,9 @@ footer{padding:40px 0;color:var(--dim);font-size:14px;border-top:1px solid var(-
   <pre id="cmd"><button class="copy" id="copyBtn">Copy</button><span class="cmt"># clone + env</span>
 git clone https://github.com/rafaelcontente/neuSymbolic-Street-bike
 cd neuSymbolic-Street-bike
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -q                                   <span class="cmt"># 25 passed</span>
-python src/verify_audit.py                            <span class="cmt"># audit vs expected</span>
 python src/falsify.py --policies pd snn --budget 50 --seed 1</pre>
   <p class="sub">You will see the SNN falling under adversarial gusts without the shield (≈ 175/200) and <b>0 falls</b> with it, plus how often the shield took over (53–67%).</p>
 </section>
@@ -179,7 +200,7 @@ python src/falsify.py --policies pd snn --budget 50 --seed 1</pre>
 <section class="wrap">
   <div class="eyebrow">Inside the box</div>
   <div class="grid3">
-    <div class="card"><h3>Model</h3><p class="sub">290 kg bike + rider, 1.45 m wheelbase, 25° rake, trail ≈ 0.095 m, ellipsoid tyres. Weave and capsize modes checked by test.</p></div>
+    <div class="card"><h3>Model</h3><p class="sub">290 kg bike + rider, 1.45 m wheelbase, 25° rake, trail ≈ 0.095 m, ellipsoid tyres. Qualitative validation of weave/capsize modes; quantitative Meijaard benchmark validation planned for v0.2.</p></div>
     <div class="card"><h3>Shield</h3><p class="sub">Predictive robustness ρ = 0.8 − |roll + 0.2·rate|, PD override, 0.3 s hysteresis found by falsification. Every intervention is logged and explained.</p></div>
     <div class="card"><h3>Audit trail</h3><p class="sub">Each run records commit, seeds, library versions, file hashes and metrics. Counterexamples replay with <code>falsify.py --replay</code>.</p></div>
     <div class="card"><h3>Neuromorphic</h3><p class="sub">LIF spiking actor trained by DAgger-style cloning, plus a DVS event-camera emulator in C++/pybind11.</p></div>
@@ -211,7 +232,7 @@ python src/falsify.py --policies pd snn --budget 50 --seed 1</pre>
 </section>
 
 <footer class="wrap">
-  Apache-2.0 licensed · cite via <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike/blob/main/CITATION.cff">CITATION.cff</a> ·
+  MIT licensed · cite via <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike/blob/main/CITATION.cff">CITATION.cff</a> ·
   <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike">github.com/rafaelcontente/neuSymbolic-Street-bike</a>
   <p class="sub">A research prototype: the question is open, and the repository says so.</p>
 </footer>
@@ -224,7 +245,7 @@ const shieldIn=document.getElementById('shield'),shieldLbl=document.getElementBy
 let th=0,om=0,sh=false,taken=0;
 const g=9.81,L=1.0;
 function step(){
-  let u = sh ? (12*th + 4*om) : (2.5*th);   // weak vs PD recovery
+  let u = sh ? (12*th + 4*om) : (2.5*th);
   if(sh && Math.abs(th+0.2*om)>0.05){u = 16*th + 5*om; taken=18;}
   const a = (g/L)*Math.sin(th) - u;
   om += a*0.016; th += om*0.016;

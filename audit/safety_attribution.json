@@ -1,0 +1,24 @@
+{
+  "episodes": 50,
+  "roll_threshold": 0.8,
+  "without_shield": {
+    "falls": 10,
+    "fall_rate": 0.2,
+    "near_falls": 11,
+    "near_fall_rate": 0.22,
+    "max_roll_observed": 0.813816249370575
+  },
+  "with_shield": {
+    "falls": 0,
+    "fall_rate": 0.0,
+    "near_falls": 0,
+    "near_fall_rate": 0.0,
+    "max_roll_observed": 0.06729152798652649,
+    "total_interventions": 6085
+  },
+  "shield_contribution": {
+    "falls_prevented": 10,
+    "near_falls_prevented": 11,
+    "max_roll_reduction": 0.7465246915817261
+  }
+}

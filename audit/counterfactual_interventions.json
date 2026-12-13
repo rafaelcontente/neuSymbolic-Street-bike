@@ -1,0 +1,412 @@
+{
+  "total_episodes": 50,
+  "episodes_with_interventions": 35,
+  "total_interventions": 6085,
+  "necessary_interventions": 3233,
+  "false_alarm_interventions": 2852,
+  "necessary_rate": 0.5313064913722267,
+  "false_alarm_rate": 0.4686935086277732,
+  "episodes_fell_without_shield": 0,
+  "episode_details": [
+    {
+      "episode": 0,
+      "seed": 191664964,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 1,
+      "seed": 1662057958,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 2,
+      "seed": 1405681632,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 3,
+      "seed": 942484272,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 4,
+      "seed": 929893138,
+      "interventions": 216,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 5,
+      "seed": 1843824993,
+      "interventions": 22,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 6,
+      "seed": 184566854,
+      "interventions": 146,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 7,
+      "seed": 1497586439,
+      "interventions": 396,
+      "type": "necessary",
+      "fell_without_shield": true,
+      "steps_without_shield": 754
+    },
+    {
+      "episode": 8,
+      "seed": 432652533,
+      "interventions": 221,
+      "type": "necessary",
+      "fell_without_shield": true,
+      "steps_without_shield": 887
+    },
+    {
+      "episode": 9,
+      "seed": 202244314,
+      "interventions": 60,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 10,
+      "seed": 1130604998,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 11,
+      "seed": 2095133046,
+      "interventions": 67,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 12,
+      "seed": 1580016184,
+      "interventions": 344,
+      "type": "necessary",
+      "fell_without_shield": true,
+      "steps_without_shield": 878
+    },
+    {
+      "episode": 13,
+      "seed": 1634535063,
+      "interventions": 60,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 14,
+      "seed": 1540770720,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 15,
+      "seed": 1688060241,
+      "interventions": 292,
+      "type": "necessary",
+      "fell_without_shield": true,
+      "steps_without_shield": 918
+    },
+    {
+      "episode": 16,
+      "seed": 1102145673,
+      "interventions": 229,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 17,
+      "seed": 275121931,
+      "interventions": 60,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 18,
+      "seed": 1803345591,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 19,
+      "seed": 967196436,
+      "interventions": 192,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 20,
+      "seed": 1074497556,
+      "interventions": 60,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 21,
+      "seed": 796282693,
+      "interventions": 186,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 22,
+      "seed": 392022359,
+      "interventions": 152,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 23,
+      "seed": 1990212659,
+      "interventions": 156,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 24,
+      "seed": 1678403331,
+      "interventions": 60,
+      "type": "necessary",
+      "fell_without_shield": true,
+      "steps_without_shield": 921
+    },
+    {
+      "episode": 25,
+      "seed": 1382689816,
+      "interventions": 174,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 26,
+      "seed": 864178267,
+      "interventions": 60,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 27,
+      "seed": 1766867110,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 28,
+      "seed": 1171300113,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 29,
+      "seed": 952224741,
+      "interventions": 476,
+      "type": "necessary",
+      "fell_without_shield": true,
+      "steps_without_shield": 736
+    },
+    {
+      "episode": 30,
+      "seed": 967354525,
+      "interventions": 156,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 31,
+      "seed": 487991439,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 32,
+      "seed": 197860369,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 33,
+      "seed": 1190961761,
+      "interventions": 47,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 34,
+      "seed": 1906728919,
+      "interventions": 425,
+      "type": "necessary",
+      "fell_without_shield": true,
+      "steps_without_shield": 980
+    },
+    {
+      "episode": 35,
+      "seed": 137046513,
+      "interventions": 225,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 36,
+      "seed": 1843166519,
+      "interventions": 43,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 37,
+      "seed": 1777324408,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 38,
+      "seed": 594336918,
+      "interventions": 42,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 39,
+      "seed": 1356488968,
+      "interventions": 44,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 40,
+      "seed": 354826746,
+      "interventions": 344,
+      "type": "necessary",
+      "fell_without_shield": true,
+      "steps_without_shield": 955
+    },
+    {
+      "episode": 41,
+      "seed": 1627981025,
+      "interventions": 350,
+      "type": "necessary",
+      "fell_without_shield": true,
+      "steps_without_shield": 914
+    },
+    {
+      "episode": 42,
+      "seed": 1504361615,
+      "interventions": 299,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 43,
+      "seed": 761338719,
+      "interventions": 4,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 44,
+      "seed": 145857092,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 45,
+      "seed": 2084558134,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 46,
+      "seed": 957106590,
+      "interventions": 0,
+      "type": "no_intervention",
+      "fell_without_shield": null,
+      "steps_without_shield": null
+    },
+    {
+      "episode": 47,
+      "seed": 1917963003,
+      "interventions": 325,
+      "type": "necessary",
+      "fell_without_shield": true,
+      "steps_without_shield": 895
+    },
+    {
+      "episode": 48,
+      "seed": 1455819992,
+      "interventions": 50,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    },
+    {
+      "episode": 49,
+      "seed": 1671565831,
+      "interventions": 102,
+      "type": "false_alarm",
+      "fell_without_shield": false,
+      "steps_without_shield": 1000
+    }
+  ]
+}

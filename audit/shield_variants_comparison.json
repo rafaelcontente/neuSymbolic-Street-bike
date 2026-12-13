@@ -1,0 +1,38 @@
+[
+  {
+    "shield": "Override",
+    "episodes": 50,
+    "falls": 0,
+    "fall_rate": 0.0,
+    "total_interventions": 5715,
+    "intervention_rate": 0.1143,
+    "avg_reward": 977.4124798583985,
+    "max_roll_observed": 0.034832388162612915,
+    "avg_speed_error": 0.1429213285446167,
+    "total_control_effort": 2591.913330078125
+  },
+  {
+    "shield": "Blend (\u03b1=0.5)",
+    "episodes": 50,
+    "falls": 0,
+    "fall_rate": 0.0,
+    "total_interventions": 5715,
+    "intervention_rate": 0.1143,
+    "avg_reward": 977.4417441391945,
+    "max_roll_observed": 0.035045258700847626,
+    "avg_speed_error": 0.14290153980255127,
+    "total_control_effort": 2099.662109375
+  },
+  {
+    "shield": "Minimal Change",
+    "episodes": 50,
+    "falls": 19,
+    "fall_rate": 0.38,
+    "total_interventions": 2135,
+    "intervention_rate": 0.045993106419646705,
+    "avg_reward": 860.304021680355,
+    "max_roll_observed": 0.8186054825782776,
+    "avg_speed_error": 0.15182553231716156,
+    "total_control_effort": 108418.5234375
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "snn_path": "models/snn_candidate_seed0.pt",
+  "snn_parameters": 4677,
+  "mlp_parameters": 4674,
+  "mlp_full_ops_per_step": 4544,
+  "snn_avg_spikes_per_forward": 24.97,
+  "snn_estimated_ops_upper_bound": 1598,
+  "sparsity_vs_mlp": 0.6483,
+  "snn_latency_us": {
+    "avg_latency_us": 642.36,
+    "avg_latency_with_reset_us": 633.84,
+    "n_runs": 10000
+  },
+  "mlp_latency_us": {
+    "avg_latency_us": 50.63,
+    "avg_latency_with_reset_us": 38.78,
+    "n_runs": 10000
+  },
+  "speedup_latency": 0.08
+}

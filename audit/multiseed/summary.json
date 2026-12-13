@@ -1,0 +1,32 @@
+[
+  {
+    "seed": "0",
+    "model": "models/snn_candidate_seed0.pt",
+    "stdout": "snn        shield=OFF  evals= 200  falls found=187  min margin=-0.886 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.598 rad  intervention rate 53%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-020833.json\n",
+    "status": "success"
+  },
+  {
+    "seed": "1000",
+    "model": "models/snn_candidate_seed1000.pt",
+    "stdout": "snn        shield=OFF  evals= 200  falls found=175  min margin=-0.879 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.543 rad  intervention rate 59%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-021143.json\n",
+    "status": "success"
+  },
+  {
+    "seed": "2000",
+    "model": "models/snn_candidate_seed2000.pt",
+    "stdout": "snn        shield=OFF  evals= 200  falls found=165  min margin=-0.856 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.432 rad  intervention rate 54%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-021452.json\n",
+    "status": "success"
+  },
+  {
+    "seed": "3000",
+    "model": "models/snn_candidate_seed3000.pt",
+    "stdout": "snn        shield=OFF  evals= 200  falls found=166  min margin=-0.831 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.313 rad  intervention rate 53%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-021801.json\n",
+    "status": "success"
+  },
+  {
+    "seed": "4000",
+    "model": "models/snn_candidate_seed4000.pt",
+    "stdout": "snn        shield=OFF  evals= 200  falls found=185  min margin=-0.865 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.324 rad  intervention rate 67%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-022111.json\n",
+    "status": "success"
+  }
+]

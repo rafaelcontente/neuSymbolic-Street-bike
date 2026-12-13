@@ -73,7 +73,7 @@ def fit(net, data, steps, lr, seg=50, burn=10, batch=32, w=(100.0, 10.0), rng=No
     net.train(); last = 0.0
     for it in range(steps):
         idx = rng.integers(0, len(pool), batch)
-        starts = [rng.integers(0, len(pool[i][0]) - seg) for i in idx]
+        starts = [rng.integers(0, len(pool[i][0]) - seg + 1) for i in idx]
         X = torch.FloatTensor(np.stack([pool[i][0][s0:s0 + seg] for i, s0 in zip(idx, starts)]))
         Y = torch.FloatTensor(np.stack([pool[i][1][s0:s0 + seg] for i, s0 in zip(idx, starts)]))
         m1, m2, mo = net.lif1.init_leaky(), net.lif2.init_leaky(), net.lif_out.init_leaky()
@@ -103,7 +103,9 @@ def train_bc(net, teacher, speed, episodes, seed, rounds=4, fit_steps=300, lr=2e
         val_rewards = []
         for v_seed in val_seeds:
             v_env = StreetBikeEnv(target_vel=speed)
-            v_student = SNNController(copy.deepcopy(net))
+            v_net = SpikingActor(obs_dim=5, action_dim=2, hidden_dim=64)
+            v_net.load_state_dict(net.state_dict())
+            v_student = SNNController(v_net)
             v_rng = np.random.default_rng(v_seed)
             setup_adversarial_gusts(v_env, max_steps, v_rng)
             v_obs, _ = v_env.reset(seed=v_seed)

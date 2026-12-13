@@ -1,0 +1,46 @@
+[
+  {
+    "controller": "LQR",
+    "shield": false,
+    "episodes": 50,
+    "falls": 50,
+    "fall_rate": 1.0,
+    "total_interventions": 0,
+    "intervention_rate": 0.0,
+    "avg_reward": 453.50913737893103,
+    "max_roll": 0.8162183165550232
+  },
+  {
+    "controller": "LQR",
+    "shield": true,
+    "episodes": 50,
+    "falls": 0,
+    "fall_rate": 0.0,
+    "total_interventions": 28040,
+    "intervention_rate": 0.5608,
+    "avg_reward": 994.0818852818012,
+    "max_roll": 0.06571327149868011
+  },
+  {
+    "controller": "PD",
+    "shield": false,
+    "episodes": 50,
+    "falls": 0,
+    "fall_rate": 0.0,
+    "total_interventions": 0,
+    "intervention_rate": 0.0,
+    "avg_reward": 998.7129698133468,
+    "max_roll": 0.0003013329696841538
+  },
+  {
+    "controller": "PD",
+    "shield": true,
+    "episodes": 50,
+    "falls": 0,
+    "fall_rate": 0.0,
+    "total_interventions": 0,
+    "intervention_rate": 0.0,
+    "avg_reward": 998.7129698133468,
+    "max_roll": 0.0003013329696841538
+  }
+]

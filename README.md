@@ -15,6 +15,7 @@
 ![Three.js](https://img.shields.io/badge/Three.js-Dashboards-000000?style=flat-square&logo=threedotjs&logoColor=white)
 ![STL](https://img.shields.io/badge/Safety-Signal%20Temporal%20Logic-D62828?style=flat-square)
 ![Status](https://img.shields.io/badge/policies-need%20retraining-F4A300?style=flat-square)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25151882.svg)](https://doi.org/10.5281/zenodo.25151882)
 
 <a href="#-quick-start"><b>Quick start</b></a> &nbsp;·&nbsp;
 <a href="#-architecture"><b>Architecture</b></a> &nbsp;·&nbsp;

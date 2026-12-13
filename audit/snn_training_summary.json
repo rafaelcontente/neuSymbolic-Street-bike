@@ -1,0 +1,39 @@
+{
+  "num_seeds": 5,
+  "no_shield_median": 0.0,
+  "no_shield_worst": 6,
+  "with_shield_median": 0.0,
+  "with_shield_worst": 0,
+  "details": [
+    {
+      "seed": 0,
+      "falls_no_shield": 6,
+      "falls_with_shield": 0,
+      "model_path": "models/snn_candidate_seed0.pt"
+    },
+    {
+      "seed": 1000,
+      "falls_no_shield": 0,
+      "falls_with_shield": 0,
+      "model_path": "models/snn_candidate_seed1000.pt"
+    },
+    {
+      "seed": 2000,
+      "falls_no_shield": 0,
+      "falls_with_shield": 0,
+      "model_path": "models/snn_candidate_seed2000.pt"
+    },
+    {
+      "seed": 3000,
+      "falls_no_shield": 0,
+      "falls_with_shield": 0,
+      "model_path": "models/snn_candidate_seed3000.pt"
+    },
+    {
+      "seed": 4000,
+      "falls_no_shield": 3,
+      "falls_with_shield": 0,
+      "model_path": "models/snn_candidate_seed4000.pt"
+    }
+  ]
+}

@@ -1,13 +1,13 @@
 # Test Report — NeuroSymbolic Street Bike
 
-**Generated:** 2026-12-11 10:29:35 UTC
-**Commit:** `e965815e1d3b`
+**Generated:** 2026-12-11 22:45:53 UTC
+**Commit:** `c989748c8759`
 **Branch:** main
 **Dirty:** True
 
 ## Executive Summary
 
-**Requirement Coverage:** 7/7 requirements verified
+**Requirement Coverage:** 8/8 requirements verified
 
 - **R0:** ✅ PASS (1 tests)
 - **R1:** ✅ PASS (6 tests)
@@ -16,6 +16,7 @@
 - **R4:** ✅ PASS (3 tests)
 - **R5:** ✅ PASS (7 tests)
 - **R6:** ✅ PASS (1 tests)
+- **R7:** ✅ PASS (1 tests)
 
 ## Detailed Results by Requirement
 
@@ -32,8 +33,8 @@
 | `test_shield_unit` | ✅ passed |
 | `test_shield_reduces_falls_at_3p5` | ✅ passed |
 | `test_r1_no_counterexample_in_supported_envelope[zero]` | ✅ passed |
-| `test_r1_no_counterexample_in_supported_envelope[pd_fraco]` | ✅ passed |
-| `test_r1_no_counterexample_in_supported_envelope[aleat\xf3ria]` | ✅ passed |
+| `test_r1_no_counterexample_in_supported_envelope[pd_weak]` | ✅ passed |
+| `test_r1_no_counterexample_in_supported_envelope[random]` | ✅ passed |
 | `test_r1_falsifier_is_able_to_find_falls_without_shield` | ✅ passed |
 
 ### R2: PASS
@@ -77,6 +78,12 @@
 |---|---|
 | `test_r6_agreement_metrics_distinguish_good_and_bad_imitators` | ✅ passed |
 
+### R7: PASS
+
+| Test | Outcome |
+|---|---|
+| `test_r7_evaluation_reports_fall_rate_and_intervention_rate` | ✅ passed |
+
 ## Falsification Results
 
 ### Run: falsify
@@ -90,6 +97,86 @@
 | zero | ON | 300 | 0 | +0.652 |
 | pd_fraco | ON | 300 | 0 | +0.527 |
 | aleatória | ON | 300 | 0 | +0.501 |
+
+### Run: falsify
+
+- **Budget:** N/A simulations
+- **Seed:** N/A
+- **Envelope:** `{}`
+
+| Policy | Shield | Evals | Falls Found | Min Margin (rad) |
+|---|---|---|---|---|
+| N/A | OFF | 0 | 0 | +0.000 |
+
+### Run: falsify
+
+- **Budget:** N/A simulations
+- **Seed:** N/A
+- **Envelope:** `{}`
+
+| Policy | Shield | Evals | Falls Found | Min Margin (rad) |
+|---|---|---|---|---|
+| N/A | OFF | 0 | 0 | +0.000 |
+
+### Run: falsify
+
+- **Budget:** N/A simulations
+- **Seed:** N/A
+- **Envelope:** `{}`
+
+| Policy | Shield | Evals | Falls Found | Min Margin (rad) |
+|---|---|---|---|---|
+| N/A | OFF | 0 | 0 | +0.000 |
+
+### Run: falsify
+
+- **Budget:** N/A simulations
+- **Seed:** N/A
+- **Envelope:** `{}`
+
+| Policy | Shield | Evals | Falls Found | Min Margin (rad) |
+|---|---|---|---|---|
+| N/A | OFF | 0 | 0 | +0.000 |
+
+### Run: falsify
+
+- **Budget:** N/A simulations
+- **Seed:** N/A
+- **Envelope:** `{}`
+
+| Policy | Shield | Evals | Falls Found | Min Margin (rad) |
+|---|---|---|---|---|
+| N/A | OFF | 0 | 0 | +0.000 |
+
+### Run: falsify
+
+- **Budget:** N/A simulations
+- **Seed:** N/A
+- **Envelope:** `{}`
+
+| Policy | Shield | Evals | Falls Found | Min Margin (rad) |
+|---|---|---|---|---|
+| N/A | OFF | 0 | 0 | +0.000 |
+
+### Run: falsify
+
+- **Budget:** N/A simulations
+- **Seed:** N/A
+- **Envelope:** `{}`
+
+| Policy | Shield | Evals | Falls Found | Min Margin (rad) |
+|---|---|---|---|---|
+| N/A | OFF | 0 | 0 | +0.000 |
+
+### Run: falsify
+
+- **Budget:** N/A simulations
+- **Seed:** N/A
+- **Envelope:** `{}`
+
+| Policy | Shield | Evals | Falls Found | Min Margin (rad) |
+|---|---|---|---|---|
+| N/A | OFF | 0 | 0 | +0.000 |
 
 ## Shield Evaluation Results
 
@@ -123,10 +210,10 @@
 
 ### Code Version
 
-- **Git Commit:** `e965815e1d3b10d44084f515528b9d8883299a34`
+- **Git Commit:** `c989748c87599be5b4673f35cbc29338fa277dbf`
 - **Git Branch:** main
 - **Git Dirty:** True
-- **Timestamp:** 2026-12-11T10:29:35Z
+- **Timestamp:** 2026-12-11T22:45:53Z
 
 ### Environment
 
@@ -148,7 +235,7 @@
 
 | File | Hash (first 16 chars) |
 |---|---|
-| `src/bike_env.py` | `6af24fe8ffe451a6` |
+| `src/bike_env.py` | `10b2b2328ae60c87` |
 | `src/stl_shield.py` | `ab7b7211c6ee82eb` |
 | `mujoco_models/motorcycle.xml` | `d146e9896c2cef33` |
 

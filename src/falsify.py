@@ -41,12 +41,12 @@ ENVELOPE = {
 _CTRL = {}
 
 
-def learned_controller(kind):
+def learned_controller(kind, snn_path='models/snn_actor.pt'):
     """'snn' -> models/snn_actor.pt, 'sac' -> models/sac_street_bike.zip (loaded once)."""
     if kind not in _CTRL:
         from controllers import SACController, load_snn
         if kind == 'snn':
-            _CTRL[kind] = load_snn('models/snn_actor.pt')
+            _CTRL[kind] = load_snn(snn_path)
         else:
             from stable_baselines3 import SAC
             _CTRL[kind] = SACController(SAC.load('models/sac_street_bike'))
@@ -95,14 +95,14 @@ def decode(x, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0):
                 gust_peak=gust_peak, gust_dur=gust_dur, gust_start=gust_start, n_gusts=n_gusts)
 
 
-def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0, rng=None, gust_signs=None, env_seed=None, random_seed=None):
+def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0, rng=None, gust_signs=None, env_seed=None, random_seed=None, snn_path='models/snn_actor.pt'):
     """Run one episode; return (min_margin, fell, n_interventions, n_steps)."""
     env = StreetBikeEnv(target_vel=params['speed'])
     shield = STLSafetyShield(margin=margin, hold=hold) if use_shield else None
     dt = env.model.opt.timestep
 
     # Learned controller (loaded once, reset per episode)
-    ctrl = learned_controller(policy_kind) if policy_kind in ('snn', 'sac') else None
+    ctrl = learned_controller(policy_kind, snn_path) if policy_kind in ('snn', 'sac') else None
     if ctrl:
         ctrl.reset()
 
@@ -176,7 +176,7 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
 # Evolutionary search
 # ---------------------------------------------------------------------------
 def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
-           vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0, hold=0.3):
+           vmin=3.5, vmax=4.5, mumin=0.7, mumax=1.1, gust_max=80.0, hold=0.3, snn_path='models/snn_actor.pt'):
     rng = np.random.default_rng(seed)
     best_x, best_m, evals, found = None, 9.9, 0, []
     total_int = [0, 0]   # [total_interventions, total_steps]
@@ -193,7 +193,8 @@ def search(policy_kind, use_shield, budget=300, seed=1, archive_dir=None,
         m, fell, nint, nsteps = simulate(p, policy_kind, use_shield, hold=hold,
                                          vmin=vmin, vmax=vmax, mumin=mumin, mumax=mumax, gust_max=gust_max, 
                                          rng=rng, gust_signs=current_gust_signs, 
-                                         env_seed=current_env_seed, random_seed=current_random_seed)
+                                         env_seed=current_env_seed, random_seed=current_random_seed,
+                                         snn_path=snn_path)
         evals += 1
         total_int[0] += nint
         total_int[1] += nsteps
@@ -273,6 +274,7 @@ def main(argv=None):
                     help="policies to falsify (stand-in or learned: snn, sac)")
     ap.add_argument("--replay", default=None, help="replay a counterexample JSON")
     ap.add_argument("--archive", default="audit/counterexamples")
+    ap.add_argument("--snn-path", type=str, default="models/snn_actor.pt", help="Path to SNN checkpoint")
     a = ap.parse_args(argv)
 
     if a.replay:
@@ -286,7 +288,7 @@ def main(argv=None):
     for kind in a.policies:
         for shield in ([True] if a.shield_only else [False, True]):
             r = search(kind, shield, budget=a.budget, seed=a.seed, archive_dir=a.archive,
-                       vmin=a.vmin, vmax=a.vmax, mumin=a.mumin, mumax=a.mumax, gust_max=a.gust)
+                       vmin=a.vmin, vmax=a.vmax, mumin=a.mumin, mumax=a.mumax, gust_max=a.gust, snn_path=a.snn_path)
             results.append(r)
             shield_tag = 'ON ' if shield else 'OFF'
             print(f"{kind:10s} shield={shield_tag}  evals={r['evaluations']:4d}  "

@@ -1,157 +1,289 @@
-<!DOCTYPE html><html lang="pt-PT"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>NeuroMoto – Piloto Automático Neuromórfico</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroSymbolic Street Bike — can a brain-inspired controller keep a motorcycle upright?</title>
+<meta name="description" content="Open-source MuJoCo testbed: spiking neural networks + SAC guarded by an STL runtime safety shield, with adversarial falsification and audit trails.">
 <style>
-:root{--bg:#070a12;--panel:rgba(9,13,24,.92);--line:#222d48;--mut:#8b97b3;--ok:#3ddc84;--bad:#ff4d4d;--acc:#ff9a1f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-#scene{position:fixed;inset:0}#scene canvas{display:block}
-.pn{position:fixed;top:env(safe-area-inset-top,0px);bottom:0;width:290px;background:var(--panel);display:flex;flex-direction:column;gap:8px;padding:12px;z-index:5;overflow-y:auto}
-#L{left:0;border-right:1px solid var(--line)}#R{right:0;border-left:1px solid var(--line)}
-.pn h4{margin:0 0 4px;font-size:10px;letter-spacing:1px;color:var(--mut);text-transform:uppercase}
-.pn canvas{width:100%;display:block;background:#04060c;border-radius:6px}
-.box{background:rgba(0,0,0,.35);border-radius:8px;padding:8px}
-#mapC{height:220px}#phC,#spC{height:90px}#snC{height:150px}#dvC{height:130px;image-rendering:pixelated}
-#st{font-size:12px;color:var(--mut);line-height:1.6}#st b{color:#fff}
-#spd{position:fixed;top:calc(24px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);text-align:center;z-index:4;pointer-events:none;text-shadow:0 2px 12px #000}
-#sv{font-size:84px;font-weight:200;line-height:1}#su{color:var(--mut);font-size:15px}
-#lim{position:absolute;left:-84px;top:12px;width:54px;height:54px;border:4px solid #e23;background:#fff;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px}
-#bar{position:fixed;left:290px;right:290px;bottom:0;min-height:70px;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;z-index:5;flex-wrap:wrap}
-#shI{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;background:var(--ok);color:#000}
-#shI.w{background:var(--bad);color:#fff;animation:p .5s infinite}@keyframes p{50%{opacity:.45}}
-.sh{display:flex;align-items:center;gap:10px}.lb{color:var(--mut);font-size:10px;text-transform:uppercase}.vl{font-size:17px;font-weight:700}
-.tl{display:flex;gap:22px}.tl div{text-align:center}
-button{background:#1b2236;color:#fff;border:1px solid #2f3b5c;border-radius:6px;padding:7px 11px;cursor:pointer;font-size:12px}button:hover{background:#2a3556}
-#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:34px;font-weight:300;background:rgba(120,0,0,.35);z-index:8;pointer-events:none}
-@media(max-width:900px){.pn{display:none}#bar{left:0;right:0}#lim{left:-70px;width:44px;height:44px;font-size:18px}#sv{font-size:60px}}
-</style></head><body>
-<div id="scene"></div><div id="ov">Queda / colisão – a reiniciar…</div>
-<div id="spd"><div id="lim">90</div><div id="sv">0</div><div id="su">km/h</div></div>
-<div class="pn" id="L"><h4>Mapa (orientado ao rumo)</h4><canvas id="mapC"></canvas>
-<div class="box" id="st"></div><div class="box" id="cmp"></div><div class="box"><h4>Círculo de aderência (g-g)</h4><canvas id="ggC" style="height:120px"></canvas></div><div class="box"><h4>Inclinação real vs. comandada (°)</h4><canvas id="phC"></canvas></div></div>
-<div class="pn" id="R"><div class="box"><h4>Atividade neuronal (impulsos/s)</h4><canvas id="spC"></canvas></div>
-<div class="box"><h4>🧠 Rede de impulsos (LIF)</h4><canvas id="snC"></canvas><div class="lb" id="snT" style="margin-top:4px"></div></div>
-<div class="box"><h4>📷 Câmara de eventos (DVS emulada)</h4><canvas id="dvC" width="128" height="72"></canvas><div class="lb" id="dvT" style="margin-top:4px"></div></div></div>
-<div id="bar"><div class="sh"><div id="shI">✓</div><div><div class="lb">Escudo de segurança</div><div class="vl" id="shL">PASSIVO</div></div></div>
-<div class="tl"><div><div class="lb">Distância</div><div class="vl" id="tD">0 m</div></div><div><div class="lb">Inclinação</div><div class="vl" id="tR">0°</div></div><div><div class="lb">Direção</div><div class="vl" id="tS">0°</div></div><div><div class="lb">Intervenções</div><div class="vl" id="tI">0</div></div></div>
-<div><button id="bP">⏸ Pausa</button> <button id="bC">🎥 Câmara</button> <button id="bG">💨 Rajada</button> <button id="bS">🛡 Escudo: ON</button> <button id="bM">🧠 NeuroMoto</button> <button id="bT">⏩ 1×</button> <a href="scenarios.html" style="background:#c9660a;border-color:#ff9a1f;text-decoration:none;padding:7px 11px;border-radius:6px;font-size:12px;color:#fff;margin-left:4px">📊 Cenários</a></div></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+:root{
+  --bg:#0d111c; --bg2:#10162a; --panel:#141b30; --line:#243049;
+  --txt:#dce2f0; --dim:#8a97b5; --orange:#ff9a1f; --green:#3ddc84;
+  --red:#ff5d5d; --blue:#6eaaff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);
+  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--orange);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+h1{font-size:clamp(28px,4.5vw,46px);line-height:1.15;margin:0 0 14px}
+h2{font-size:clamp(22px,3vw,30px);margin:0 0 8px}
+h3{margin:0 0 6px;font-size:17px}
+.eyebrow{color:var(--orange);font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;font-size:12px}
+.lead{font-size:18px;color:var(--txt);max-width:760px}
+.sub{color:var(--dim);max-width:760px}
+section{padding:54px 0;border-top:1px solid var(--line)}
+.hero{padding:70px 0 40px;border-top:none;
+  background:radial-gradient(1200px 500px at 70% -10%,#1a2547 0%,transparent 60%)}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:700;
+  border:1px solid var(--line);color:var(--txt);background:var(--panel)}
+.btn.primary{background:var(--orange);color:#1a1200;border-color:var(--orange)}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:14px;margin-top:46px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat b{display:block;font-size:26px;color:var(--green)}
+.stat.warn b{color:var(--red)}
+.stat span{color:var(--dim);font-size:13px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card .ico{font-size:24px}
+/* gust sim */
+.simrow{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-top:22px}
+canvas{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  width:100%;max-width:520px;height:260px;display:block}
+.simctl{flex:1;min-width:240px}
+.readout{font-family:ui-monospace,Menlo,monospace;background:var(--bg2);
+  border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:14px 0}
+.readout b{color:var(--orange)}
+.toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.switch{width:44px;height:24px;border-radius:12px;background:#33405e;position:relative;transition:.2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;
+  border-radius:50%;background:#fff;transition:.2s}
+input:checked + .switch{background:var(--green)}
+input:checked + .switch::after{left:23px}
+input{display:none}
+/* scoreboard */
+.sb-head{display:flex;gap:10px;align-items:center;margin:18px 0}
+.sb{display:grid;gap:12px;margin-top:10px}
+.sb-row{display:grid;grid-template-columns:90px 1fr 130px 130px;gap:14px;align-items:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.sb-name{font-weight:800}
+.bar{height:14px;border-radius:7px;background:#26314e;overflow:hidden}
+.bar i{display:block;height:100%;transition:width .5s ease}
+.bar.fall i{background:var(--red)}
+.bar.int i{background:var(--orange)}
+.sb-num{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--dim)}
+.sb-num b{color:var(--txt)}
+@media(max-width:680px){.sb-row{grid-template-columns:70px 1fr;grid-auto-rows:auto}}
+/* code */
+pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  padding:18px;overflow:auto;font-family:ui-monospace,Menlo,monospace;font-size:14px;position:relative}
+pre .cmt{color:var(--dim)}
+.copy{position:absolute;top:10px;right:10px;padding:6px 10px;border-radius:8px;
+  background:var(--panel);border:1px solid var(--line);color:var(--txt);cursor:pointer;font-size:12px}
+footer{padding:40px 0;color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid var(--line);
+  font-size:12px;color:var(--dim);margin:2px}
+.note{background:rgba(255,154,31,.08);border:1px solid rgba(255,154,31,.35);
+  border-radius:10px;padding:12px 16px;font-size:14px;color:var(--txt)}
+</style>
+</head>
+<body>
+
+<header class="wrap hero">
+  <div class="eyebrow">Open-source research testbed · Apache-2.0</div>
+  <h1>Can a brain-inspired controller keep an unstable motorcycle upright — and can we prove it stays safe?</h1>
+  <p class="lead">A MuJoCo motorcycle, a SAC agent and a spiking neural network, guarded by a formally specified runtime safety shield. Adversarial search tries to break it, every run leaves an audit trail, and the repository reports its failures as loudly as its wins.</p>
+  <div class="btns">
+    <a class="btn primary" href="#try">Run it in 60 seconds</a>
+    <a class="btn" href="https://github.com/rafaelcontente/neuSymbolic-Street-bike">★ Star on GitHub</a>
+    <a class="btn" href="#share">Share it</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>25</b><span>automated tests passing in CI</span></div>
+    <div class="stat"><b>0</b><span>falls in 200 adversarial runs — SAC, no shield</span></div>
+    <div class="stat warn"><b>82–94%</b><span>falls for the SNN without the shield (5 seeds)</span></div>
+    <div class="stat"><b>0</b><span>falls with the shield, in every seed</span></div>
+  </div>
+</header>
+
+<section class="wrap">
+  <div class="eyebrow">Why this is hard — and interesting</div>
+  <h2>A motorcycle below ≈ 5 m/s is a falling inverted pendulum you have to steer out of the fall.</h2>
+  <div class="grid3">
+    <div class="card"><div class="ico">🧠</div><h3>Efficient, brain-like control</h3>
+      <p class="sub">Spiking neural networks fire sparsely and could run on neuromorphic chips. But can they balance a real unstable machine?</p></div>
+    <div class="card"><div class="ico">🛡️</div><h3>Safety you can state</h3>
+      <p class="sub">A runtime shield enforces <code>G(|roll| &lt; 0.8 rad)</code> by predicting the lean 0.2 s ahead and taking over before it is too late.</p></div>
+    <div class="card"><div class="ico">🔬</div><h3>Evidence, not vibes</h3>
+      <p class="sub">Requirements R0–R8 map to tests. A falsifier hunts for gusts that topple the bike and archives every counterexample for replay.</p></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">Feel the problem</div>
+  <h2>The gust test</h2>
+  <p class="sub">Hit the bike with a crosswind. A toy inverted-pendulum model, for intuition only — the real numbers are the audited MuJoCo runs below.</p>
+  <div class="simrow">
+    <div style="flex:1;min-width:300px">
+      <canvas id="cv" width="520" height="260"></canvas>
+    </div>
+    <div class="simctl">
+      <div class="readout">Roll: <b id="roll">0.0°</b> &nbsp; <span id="state">upright</span></div>
+      <div class="btns">
+        <button class="btn primary" id="gust">💨 Hit it with a gust</button>
+        <button class="btn" id="reset">↺ Reset</button>
+      </div>
+      <p style="margin-top:16px">
+        <label class="toggle"><input type="checkbox" id="shield"><span class="switch"></span>
+        Shield: <b id="shieldLbl">OFF</b></label>
+      </p>
+      <p class="sub">Shield OFF → a weak controller lets the lean grow. Shield ON → predictive PD recovery takes over once the predicted roll passes 0.05 rad.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">The honest scoreboard</div>
+  <h2>Adversarial gusts up to 80 N·m, 200 simulations per row, 3.5 m/s</h2>
+  <p class="sub">Toggle the shield and watch who really holds the bike up. <span class="pill">bar = share of runs that ended in a fall</span> <span class="pill">right = shield interventions</span></p>
+  <div class="sb-head">
+    <label class="toggle"><input type="checkbox" id="sbShield"><span class="switch"></span>
+    Shield: <b id="sbLbl">OFF</b></label>
+  </div>
+  <div class="sb" id="sb"></div>
+  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. An adversarially trained SNN still fell 139/200 (69.5%).</p>
+  <p class="note"><b>The takeaway:</b> SAC holds the bike on its own. The spiking network imitates its PD teacher in calm weather but breaks under adversarial gusts — and with the shield it never falls, because the shield drives 53–67% of the time. The repo makes you read both numbers together.</p>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">What we found the hard way</div>
+  <h2>Building a trustworthy model meant catching our own mistakes</h2>
+  <p class="sub">All of them are fixed, tested and documented.</p>
+  <div class="grid3">
+    <div class="card"><h3>Fork through the floor</h3><p class="sub">The original fork penetrated the ground (≈ 36 kN contact force) and braked the bike in 0.1 s — so “no controller” never fell.</p></div>
+    <div class="card"><h3>Roll about the wrong axis</h3><p class="sub">The environment measured pitch, not roll. Every “roll” metric and shield threshold was about the wrong rotation.</p></div>
+    <div class="card"><h3>56 kg wheels</h3><p class="sub">A density slip made each wheel weigh as much as a person and dominated the gyroscopic effect. Now 12 kg and 10 kg.</p></div>
+    <div class="card"><h3>Tests that tested nothing</h3><p class="sub">Reset options were silently ignored, so two requirements passed vacuously. The env now raises on unknown options.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="try">
+  <div class="eyebrow">Try it in 60 seconds</div>
+  <h2>Python 3.10+, no GPU. First result in seconds after installing.</h2>
+  <pre id="cmd"><button class="copy" id="copyBtn">Copy</button><span class="cmt"># clone + env</span>
+git clone https://github.com/rafaelcontente/neuSymbolic-Street-bike
+cd neuSymbolic-Street-bike
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m pytest -q                                   <span class="cmt"># 25 passed</span>
+python src/verify_audit.py                            <span class="cmt"># audit vs expected</span>
+python src/falsify.py --policies pd snn --budget 50 --seed 1</pre>
+  <p class="sub">You will see the SNN falling under adversarial gusts without the shield (≈ 175/200) and <b>0 falls</b> with it, plus how often the shield took over (53–67%).</p>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">Inside the box</div>
+  <div class="grid3">
+    <div class="card"><h3>Model</h3><p class="sub">290 kg bike + rider, 1.45 m wheelbase, 25° rake, trail ≈ 0.095 m, ellipsoid tyres. Weave and capsize modes checked by test.</p></div>
+    <div class="card"><h3>Shield</h3><p class="sub">Predictive robustness ρ = 0.8 − |roll + 0.2·rate|, PD override, 0.3 s hysteresis found by falsification. Every intervention is logged and explained.</p></div>
+    <div class="card"><h3>Audit trail</h3><p class="sub">Each run records commit, seeds, library versions, file hashes and metrics. Counterexamples replay with <code>falsify.py --replay</code>.</p></div>
+    <div class="card"><h3>Neuromorphic</h3><p class="sub">LIF spiking actor trained by DAgger-style cloning, plus a DVS event-camera emulator in C++/pybind11.</p></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">What this is not</div>
+  <ul class="sub" style="max-width:760px">
+    <li>Not a certified safety system and not for any real vehicle.</li>
+    <li>No comparison with real-vehicle data yet; simplified rigid-body model.</li>
+    <li>Safety claims hold inside a declared envelope (3.5–4.5 m/s, μ 0.7–1.1, gusts ≤ 80 N·m); counterexamples exist outside it.</li>
+    <li>The controllers know the true mass and friction (no model mismatch).</li>
+  </ul>
+</section>
+
+<section class="wrap" id="share">
+  <div class="eyebrow">Help it travel</div>
+  <h2>Open problems are open invitations</h2>
+  <div class="grid3">
+    <div class="card"><div class="ico">🧪</div><h3>Test it</h3><p class="sub">Run the quick start, try to break the shield, open an issue with the counterexample file.</p></div>
+    <div class="card"><div class="ico">🛠️</div><h3>Build on it</h3><p class="sub">Roadmap: adversarially trained SNNs across seeds, model mismatch, event-stream inputs, validation against measured IMU data.</p></div>
+    <div class="card"><div class="ico">📣</div><h3>Share it</h3><p class="sub" style="margin-bottom:8px">
+      <a class="btn" id="shX" target="_blank">Post on X</a>
+      <a class="btn" id="shL" target="_blank">LinkedIn</a>
+      <a class="btn" id="shH" target="_blank">Hacker News</a>
+      <a class="btn" id="shC">Copy link</a></p></div>
+  </div>
+</section>
+
+<footer class="wrap">
+  Apache-2.0 licensed · cite via <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike/blob/main/CITATION.cff">CITATION.cff</a> ·
+  <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike">github.com/rafaelcontente/neuSymbolic-Street-bike</a>
+  <p class="sub">A research prototype: the question is open, and the repository says so.</p>
+</footer>
+
 <script>
-const G=9.81,MB=210,MR=80,MT=MB+MR,H=(MB*.55+MR*1.0)/MT,B=1.45,I0=35,KE=MT*G*H/(MT*H*H+I0),KD=v=>MT*H*v*v/B/(MT*H*H+I0),LIM=25,DS=2,N=2500,$=i=>document.getElementById(i);
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-let seed=7;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
-const th=s=>.55*Math.sin(s/260)+.25*Math.sin(s/90+1), kap=s=>.55/260*Math.cos(s/260)+.25/90*Math.cos(s/90+1);
-const RX=new Float32Array(N+2),RY=new Float32Array(N+2);
-for(let i=0;i<=N;i++){const t=th(i*DS);RX[i+1]=RX[i]+Math.cos(t)*DS;RY[i+1]=RY[i]+Math.sin(t)*DS}
-function world(s,d){s=clamp(s,0,N*DS-1);const i=Math.floor(s/DS),f=s/DS-i,t=th(s);
- return[RX[i]+(RX[i+1]-RX[i])*f-Math.sin(t)*d,RY[i]+(RY[i+1]-RY[i])*f+Math.cos(t)*d]}
-const T3=(x,y)=>[-y,-x];
-const OBS=[];
-let CS=1,cseed=1;const cr=()=>(cseed=(cseed*1664525+1013904223)>>>0)/4294967296,rr=(a,b)=>a+cr()*(b-a);
-function build(sd){OBS.forEach(o=>o.m&&sc.remove(o.m));OBS.length=0;CS=cseed=sd;
- const spawn=(a,b,f)=>{for(let s=rr(a,a+150);s<4800;s+=rr(a,b))f(s)};
- spawn(250,600,s=>{const l=cr()<.25?1.75:-1.75;OBS.push({cone:1,s,d:l+rr(-.6,.6),v:0})});
- spawn(180,520,s=>{const l=cr()<.7?-1.75:1.75;OBS.push({cone:1,k:1,s,d:l+rr(-1.5,1.5),hw:rr(.22,.5),hl:rr(.3,.6),v:0})});
- spawn(700,1800,s=>{OBS.push({cone:1,k:2,s,d:rr(-3,3),hw:rr(.7,1.3),hl:rr(3,7),v:0})});
- spawn(500,1200,s=>{OBS.push({cone:1,k:3,s,d:rr(-3,3),hw:rr(1,1.7),hl:rr(5,12),v:0})});
- spawn(120,300,s=>{const L=cr()<.5,o={cone:0,s,d:L?1.75:-1.75,v:L?rr(15,23):rr(11,17)};o.v0=o.v;o.d0=o.d;o.bf=cr()<.15;o.ci=L&&cr()<.25;OBS.push(o)});
- OBS.sort((p,q)=>p.s-q.s);
- for(const o of OBS){const g=new THREE.Group();
- if(o.k){const z=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshStandardMaterial({color:[0,0x030303,0x15151d,0x1f3f66][o.k],metalness:.8,roughness:.08,transparent:true,opacity:o.k==1?1:.88}));z.rotation.x=-Math.PI/2;z.position.y=.03;z.scale.set(o.hw,o.hl,1);g.add(z)}else if(o.cone){const c=new THREE.Mesh(new THREE.ConeGeometry(.28,.75,14),M(0xff6a00));c.position.y=.37;g.add(c);const b=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.05,14),M(0x222222));g.add(b);const w=new THREE.Mesh(new THREE.CylinderGeometry(.17,.2,.1,14),M(0xffffff));w.position.y=.4;g.add(w)}
- else{const col=[0x2a4a8a,0x8a2a2a,0x2a7a5a,0x777777][Math.floor(cr()*4)];const b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.7,4.2),M(col,.4,.4));b.position.y=.6;g.add(b);
-  const t=new THREE.Mesh(new THREE.BoxGeometry(1.6,.55,2.1),M(0x10131c,.6,.2));t.position.set(0,1.2,.2);g.add(t);
-  for(const x of[-.65,.65]){const l=new THREE.Mesh(new THREE.BoxGeometry(.4,.15,.05),new THREE.MeshBasicMaterial({color:0xff2020}));l.position.set(x,.75,2.12);g.add(l)}}
- sc.add(g);o.m=g}}
-build(Math.random()*1e9|0);
-const RES=[null,null],CR=[0,0],GG=[],pol=[0,0];let S,paused=0,SHON=1,TS=1,camMode=0,gust={t0:-9,dur:.6,amp:0},nextG=5;
-const reset=keep=>{if(!keep)build(Math.random()*1e9|0);S={s:0,d:-1.75,psi:0,phi:0,phid:0,del:0,v:6,t:0,sh:0,inter:0,crash:0,ct:0,dref:-1.75,ttc:99,mode:'Cruzeiro',cs:0,cr:0,mu:.9,nh:0,gu:0,ax:0,jolt:0,dl:-1.75,lane:-1.75,lt:0,ot:0,mt:[99,0,0,0],conv:(S&&S.conv)|0};OBS.forEach(o=>{if(!o.cone)o.s=o.s0??(o.s0=o.s);else o.s0=o.s});OBS.forEach(o=>o.s=o.s0);nextG=5;gust.amp=0;seed=CS;OBS.forEach(o=>{o.hit=0;if(!o.cone){o.v=o.v0;o.d=o.d0;o.td=undefined;o.bt=0}})};reset();
-function step(dt){const v=S.v,k=kap(S.s);S.t+=dt;
- let km=0;for(let a=0;a<=60;a+=15)km=Math.max(km,Math.abs(kap(S.s+a)));
- let vd=Math.min(LIM,Math.sqrt(4/(km+1e-4))),ttc=99;S.dl+=clamp(S.lane-S.dl,-1.1*dt,1.1*dt);let dref=S.dl,mu=.9,pl=0;const cv_=S.conv,far=cv_?16+v*.8:Math.max(45,v*2.4);
- for(const o of OBS)if(!o.cone){if(o.bf&&!o.bt&&o.s>S.s&&o.s-S.s<55&&Math.abs(o.d-S.d)<1.8)o.bt=1;if(o.bt==1){o.v=Math.max(5.5,o.v-8*dt);if(o.v<=5.6){o.bt=2;o.b2=S.t}continue}if(o.bt==2){if(S.t-o.b2>2.5)o.bt=3;else continue}
-  if(o.ci&&o.td===undefined&&o.s-S.s>12&&o.s-S.s<40&&Math.abs(S.d+1.75)<1.5)o.td=-1.75;if(o.td!==undefined)o.d+=clamp(o.td-o.d,-1.6*dt,1.6*dt);let l2=null;for(const q of OBS)if(!q.cone&&q!==o&&Math.abs(q.d-o.d)<1&&q.s>o.s&&(!l2||q.s<l2.s))l2=q;
-  let g=l2?l2.s-o.s:99,lv=l2?l2.v:99;const bg=S.s-o.s;if(Math.abs(S.d-o.d)<1.3&&bg>0&&g>bg){g=bg;lv=S.v}
-  let tv=o.v0;const sf=4+1.2*o.v;if(g<sf+25)tv=Math.min(tv,lv+(g-sf)*.35);o.v=Math.max(0,o.v+clamp(tv-o.v,-5*dt,2*dt))}
- S.mode='Cruzeiro';if(vd<LIM-.5)S.mode='Curva – a reduzir';
- for(const o of OBS){if(!o.cone)o.s+=o.v*dt;const ds=o.s-S.s;
-  if(o.cone&&ds>-6&&ds<far&&(Math.abs(o.d-S.dl)<1.5||Math.abs(o.d-S.lane)<1.5)){const w=ds>far-30?(far-ds)/30:1,e=.5-.5*Math.cos(Math.PI*clamp(w,0,1));const wd=o.k?o.hw+.5:1.3;let tg=o.d-wd;if(o.d>=0?o.d+wd<=3.2:tg<-3.05)tg=o.d+wd;if(!pl&&e>.01){pl=1;dref=S.dl+(tg-S.dl)*e;if(e>.1)S.mode='A desviar obstáculo'}}
-  if(Math.abs(ds)<1.6&&Math.abs(o.d-S.d)<(o.cone?.45:1.2)&&!o.k&&!S.crash){CR[S.conv]++;S.crash=1;S.ct=0}
-  if(o.k){if(Math.abs(ds)<o.hl&&Math.abs(o.d-S.d)<o.hw){if(o.k==1){if(!o.hit){o.hit=1;S.phid+=(rnd()-.5)*(1.2+v*.08);S.v*=.97;S.jolt=1;S.nh++}}else mu=Math.min(mu,o.k==2?.22:.5)}if(!cv_&&o.k>1&&ds>0&&ds<110&&Math.abs(o.d-S.dl)<o.hw+.9)vd=Math.min(vd,o.k==2?8:11)}
-  if(ds>0&&ds<45&&!o.k&&Math.abs(o.d-S.d)<(o.cone?.9:1.3)&&(!o.cone||cv_||Math.abs(o.d-dref)<.5)){const cl=v-(o.v||0);if(cl>.1)ttc=Math.min(ttc,ds/cl)}}
- S.dref=dref;S.ttc=ttc;
- const vf=vd,clr=(L,b,a)=>!OBS.some(o=>Math.abs(o.d-L)<1.8&&(o.cone?o.s>S.s&&o.s-S.s<b:o.s-S.s>-a&&o.s-S.s<b));
- let ld=null;for(const o of OBS)if(!o.cone&&Math.abs(o.d-S.dl)<1.8&&o.s>S.s&&(!ld||o.s<ld.s))ld=o;
- if(ld&&ld.s-S.s<90)vd=Math.min(vd,ld.v+.4*(ld.s-S.s-5-1.5*v));
- if(!cv_&&S.t>S.lt){if(S.lane<0&&ld&&ld.s-S.s<60&&ld.v<vf-2.5&&clr(1.75,50+v*2.5,18)){S.lane=1.75;S.lt=S.t+4;S.ot++}else if(S.lane>0&&clr(-1.75,60+v*2.5,14)){S.lane=-1.75;S.lt=S.t+4}}
- if(Math.abs(S.dl-S.lane)>.1)S.mode=S.lane>0?'Ultrapassagem →':'Regresso à faixa';
- const pp=S.phi+S.phid*.25,risk=Math.abs(S.phi)>.6||Math.abs(pp)>.72||ttc<1.4||Math.abs(S.d-dref)>1.8;
- const was=S.sh;S.sh=SHON&&risk&&!cv_?1:0;if(S.sh&&!was)S.inter++;if(S.sh)S.mode='ESCUDO ATIVO';
- const e=S.d-dref,psiD=clamp(-.05*e,-.3,.3),yaw=k*v+2.5*(psiD-S.psi);
- let pD=clamp(Math.atan(v*yaw/G),-.55,.55);if(S.sh)pD=clamp(pD,-.35,.35);
- const Kp=S.sh?48:30,Kd=S.sh?13:9,Kv=KD(Math.max(v,4));
- const dc=clamp((KE*S.phi+Kp*(S.phi-pD)+Kd*S.phid)/Kv,-.5,.5);S.del+=(dc-S.del)*(1-Math.exp(-dt/.04));
- if(S.t>nextG){gust={t0:S.t,dur:.6,amp:(rnd()<.5?-1:1)*(2.5+rnd()*3)};nextG=S.t+6+rnd()*6}
- const gt=S.t-gust.t0,gq=gt>=0&&gt<=gust.dur?gust.amp*Math.sin(Math.PI*gt/gust.dur):0;
- const al=Math.abs(G*Math.tan(S.phi)),slip=al>mu*G;S.phid+=(KE*S.phi-KD(v)*clamp(mu/.9,.2,1)*S.del+gq+(rnd()-.5)*(cv_?.9:.3)+(slip?Math.sign(S.phi)*5:0))*dt;S.phi+=S.phid*dt;
- const yr=G*Math.tan(S.phi)/Math.max(v,3)*(slip?mu*G/al:1),sd=v*Math.cos(S.psi)/(1-k*S.d);
- S.psi+=(yr-k*sd)*dt;S.d+=v*Math.sin(S.psi)*dt;S.s+=sd*dt;
- let a=clamp(1.1*(vd-v),-4.5,2.2);if((S.sh&&ttc<1.4)||(cv_&&ttc<1))a=-7;a=Math.max(a,-Math.sqrt(Math.max(0,(mu*G)**2-al*al)));if(a<0)a-=(.36*v*v+.015*MT*G)/MT*.5;S.v=Math.max(5,v+a*dt);S.ax=a;S.mu=mu;S.gu=Math.hypot(al,a)/(mu*G);S.cs=S.del;S.cr=pD;
- S.mt[0]=Math.min(S.mt[0],ttc);S.mt[1]+=(S.d-dref)**2;S.mt[2]++;S.mt[3]=Math.max(S.mt[3],Math.abs(S.phid));
- if(Math.abs(S.phi)>1.05||Math.abs(S.d)>5){if(!S.crash)CR[S.conv]++;S.crash=1;S.ct=0}
- if(S.s>4850){reset()}}
-const cv={};['mapC','phC','spC','snC','dvC','ggC'].forEach(i=>cv[i]=$(i).getContext('2d'));
-function fit(){['mapC','phC','spC','snC','ggC'].forEach(i=>{const c=$(i),d=Math.min(devicePixelRatio,2);c.width=c.clientWidth*d;c.height=c.clientHeight*d;cv[i].setTransform(d,0,0,d,0,0)})}
-const hP=[],hC=[],hS=[];
-function line(x,W,Hh,arr,col,mn,mx,fill){if(arr.length<2)return;x.strokeStyle=col;x.lineWidth=1.6;x.beginPath();arr.forEach((v,i)=>{const X=i/(arr.length-1)*W,Y=Hh-(v-mn)/(mx-mn)*Hh;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();
- if(fill){x.lineTo(W,Hh);x.lineTo(0,Hh);x.fillStyle=fill;x.fill()}}
-function drawMap(){const x=cv.mapC,W=$('mapC').clientWidth,Hh=$('mapC').clientHeight,k=2.2,ox=W/2,oy=Hh*.82;x.fillStyle='#070a12';x.fillRect(0,0,W,Hh);
- const[bx,by]=world(S.s,S.d),pa=th(S.s)+S.psi,cs=Math.cos(pa),sn=Math.sin(pa);
- const P=(p)=>{const dx=p[0]-bx,dy=p[1]-by;return[ox-(-dx*sn+dy*cs)*k,oy-(dx*cs+dy*sn)*k]};
- const path=(d,c,w,dash,a0=-25,a1=140)=>{x.beginPath();for(let a=a0;a<=a1;a+=4){const q=P(world(S.s+a,d));a==a0?x.moveTo(...q):x.lineTo(...q)}x.strokeStyle=c;x.lineWidth=w;x.setLineDash(dash||[]);x.stroke();x.setLineDash([])};
- path(0,'#1d2436',7*k);path(3.5,'#cfd6e8',1.2);path(-3.5,'#cfd6e8',1.2);path(0,'#8d97b3',1,[8,10]);path(S.dref,S.sh?'#ff4d4d':'#3ddc84',2.5,null,0,70);
- for(const o of OBS){const ds=o.s-S.s;if(ds<-20||ds>140)continue;const q=P(world(o.s,o.d));x.fillStyle=o.cone?'#ff7a00':'#4d78c8';o.cone?x.fillRect(q[0]-3,q[1]-3,6,6):x.fillRect(q[0]-5,q[1]-9,10,18)}
- x.save();x.translate(ox,oy);x.fillStyle='#e0262f';x.beginPath();x.moveTo(0,-11);x.lineTo(-6,8);x.lineTo(6,8);x.fill();x.restore()}
-const ta=new Float32Array(9216),tp=new Int8Array(9216),lum=new Float32Array(128*72),dctx=document.createElement('canvas');dctx.width=128;dctx.height=72;const dx=dctx.getContext('2d',{willReadFrequently:true});let evN=0,dvImg=cv.dvC.createImageData(128,72);
-function dvs(){dx.drawImage(R.domElement,0,0,128,72);const d=dx.getImageData(0,0,128,72).data,o=dvImg.data;evN=0;pol[0]=pol[1]=0;
- for(let i=0;i<9216;i++){const L=Math.log(1+(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)),df=L-lum[i];let r=8,g=8,b=12;
-  if(Math.abs(df)>.14+Math.random()*.04||Math.random()<.0003){lum[i]=L;evN++;ta[i]=performance.now();tp[i]=df>=0?1:-1;pol[df>=0?0:1]++}const a=Math.exp(-(performance.now()-ta[i])/55);if(a>.02){if(tp[i]>0){r=8+247*a;g=8+52*a;b=12+48*a}else{r=8+52*a;g=8+152*a;b=12+243*a}}o[i*4]=r;o[i*4+1]=g;o[i*4+2]=b;o[i*4+3]=255}cv.dvC.putImageData(dvImg,0,0)}
-const NI=12,NH=16,NO=2,W1=[],W2=[],vh=new Float32Array(NH),vo=new Float32Array(NO),sI=new Float32Array(NI),sH=new Float32Array(NH),sO=new Float32Array(NO);
-for(let j=0;j<NH;j++){W1.push([]);for(let i=0;i<NI;i++)W1[j].push(rnd()<.4?(rnd()-.3)*1.1:0)}for(let o=0;o<NO;o++){W2.push([]);for(let j=0;j<NH;j++)W2[o].push((rnd()-.3)*.8)}
-let spikesS=0,sops=0;
-function snn(){const x=[S.phi-S.cr,S.phid,S.d-S.dref,S.psi,kap(S.s)*S.v,evN/400],rg=[.4,2,2,.3,.3,1];let nIn=0,nH=0,nO=0;sI.fill(0);
- x.forEach((q,i)=>{const p=clamp(Math.abs(q)/rg[i],0,1)*.55;if(Math.random()<p){sI[i*2+(q>0?0:1)]=1;nIn++}});
- for(let j=0;j<NH;j++){let c=0;for(let i=0;i<NI;i++)if(sI[i])c+=W1[j][i];vh[j]=vh[j]*.85+c;if(vh[j]>1){sH[j]=1;vh[j]=0;nH++}else sH[j]*=.8}
- for(let o=0;o<NO;o++){let c=0;for(let j=0;j<NH;j++)if(sH[j]>.99)c+=W2[o][j];vo[o]=vo[o]*.85+c;if(vo[o]>1.1){sO[o]=1;vo[o]=0;nO++}else sO[o]*=.8}
- spikesS+=((nIn+nH+nO)*60-spikesS)*.1;sops+=((nIn*NH+nH*NO)*60-sops)*.1;
- const x2=cv.snC,w=$('snC').clientWidth,h=$('snC').clientHeight;x2.fillStyle='#04060c';x2.fillRect(0,0,w,h);
- const pt=(n,L,i)=>[w*(.12+L*.38),h*(i+1)/(n+1)];x2.lineWidth=.5;
- for(let j=0;j<NH;j++)for(let i=0;i<NI;i++)if(W1[j][i]){const a=pt(NI,0,i),b=pt(NH,1,j);x2.strokeStyle='rgba(110,170,255,'+(.05+(sI[i]*.5))+')';x2.beginPath();x2.moveTo(...a);x2.lineTo(...b);x2.stroke()}
- const nd=(n,L,arr)=>{for(let i=0;i<n;i++){const p=pt(n,L,i),a=arr[i];x2.fillStyle=a>.5?'#fff':'rgb('+(150+a*105)+',110,50)';x2.beginPath();x2.arc(p[0],p[1],3+a*3,0,7);x2.fill()}};nd(NI,0,sI);nd(NH,1,sH);nd(NO,2,sO);
- $('snT').textContent=Math.round(spikesS)+' impulsos/s · '+Math.round(sops)+' SOP/s · ilustrativo';hS.push(spikesS);if(hS.length>200)hS.shift()}
-function hud(){const kmh=S.v*3.6;$('sv').textContent=Math.round(kmh);$('tD').textContent=Math.round(S.s)+' m';$('tR').textContent=(S.phi*57.3).toFixed(1)+'°';$('tS').textContent=(S.del*57.3).toFixed(1)+'°';$('tI').textContent=S.inter;
- $('shI').className=S.sh?'w':'';$('shI').textContent=S.sh?'⚠':'✓';$('shL').textContent=!SHON?'DESLIGADO':S.sh?'INTERVENÇÃO':'PASSIVO';$('shL').style.color=S.sh?'var(--bad)':SHON?'var(--ok)':'var(--mut)';
- $('st').innerHTML='Modo: <b>'+S.mode+'</b><br>Erro lateral: <b>'+((S.d-S.dref)*100).toFixed(0)+' cm</b><br>Aceleração lateral: <b>'+(G*Math.tan(S.phi)).toFixed(2)+' m/s²</b><br>TTC: <b>'+(S.ttc>50?'—':S.ttc.toFixed(1)+' s')+'</b><br>Curvatura: <b>'+(kap(S.s)?Math.round(1/Math.abs(kap(S.s)))+' m raio':'—')+'</b><br>Massa: <b>'+MT+' kg</b> (mota '+MB+' + piloto '+MR+') · CG <b>'+(H*100|0)+' cm</b><br>Superfície: <b>'+(S.mu<.3?'ÓLEO':S.mu<.6?'POÇA':'Seco')+' μ'+S.mu.toFixed(2)+'</b> · Grip usado <b>'+(S.gu*100|0)+'%</b><br>g lat/long: <b>'+Math.tan(S.phi).toFixed(2)+' / '+(S.ax/G).toFixed(2)+'</b><br>Carga roda diant.: <b>'+((.48-S.ax*H/(B*G))*100|0)+'%</b> · Buracos: <b>'+S.nh+'</b>';
- $('dvT').textContent=(evN*.06).toFixed(1)+' kev/s · ON '+pol[0]+' / OFF '+pol[1]+' · superfície temporal (55 ms)';
- GG.push([Math.tan(S.phi),S.ax/G]);if(GG.length>80)GG.shift();
- {const x=cv.ggC,w=$('ggC').clientWidth,h=$('ggC').clientHeight,r=Math.min(w,h)/2-6,cx=w/2,cy=h/2;x.fillStyle='#04060c';x.fillRect(0,0,w,h);x.strokeStyle='#2a3556';x.beginPath();x.arc(cx,cy,r,0,7);x.moveTo(cx-r,cy);x.lineTo(cx+r,cy);x.moveTo(cx,cy-r);x.lineTo(cx,cy+r);x.stroke();x.strokeStyle=S.mu<.6?'#ff4d4d':'#3ddc84';x.beginPath();x.arc(cx,cy,r*S.mu,0,7);x.stroke();GG.forEach((p,i)=>{x.fillStyle='rgba(255,154,31,'+i/GG.length+')';x.fillRect(cx+p[0]*r-1.5,cy-p[1]*r-1.5,3,3)})}
- RES[S.conv]=[S.mt[0],Math.sqrt(S.mt[1]/Math.max(1,S.mt[2]))*100,S.mt[3]*57.3,S.ot,S.inter,CR[S.conv]];
- const row=(n,r)=>'<tr><td>'+n+'</td>'+(r?[r[0]>50?'—':r[0].toFixed(1)+'s',r[1].toFixed(0)+'cm',r[2].toFixed(0)+'°/s',r[3],r[4],r[5]].map(x=>'<td>'+x+'</td>').join(''):'<td colspan=6>por correr</td>')+'</tr>';
- $('cmp').innerHTML='<h4>NeuroMoto vs mota atual</h4><table style="width:100%;font-size:10px;color:#8b97b3;text-align:center"><tr><td></td><td>TTC</td><td>Err</td><td>Roll˙</td><td>Ult</td><td>Int</td><td>Qd</td></tr>'+row('🧠',RES[0])+row('🏍',RES[1])+'</table><div class="lb" style="margin-top:4px">Mesmo percurso, rajadas e tráfego. Alterna 🏍 e compara.</div>';hP.push(S.phi*57.3);hC.push(S.cr*57.3);if(hP.length>200){hP.shift();hC.shift()}
- const a=cv.phC,w=$('phC').clientWidth,h=$('phC').clientHeight;a.fillStyle='#04060c';a.fillRect(0,0,w,h);line(a,w,h,hC,'#3ddc84',-35,35);line(a,w,h,hP,'#ff9a1f',-35,35);
- const b=cv.spC;b.fillStyle='#04060c';b.fillRect(0,0,w,h);line(b,w,h,hS,'#ff9a1f',0,Math.max(60,...hS),'rgba(255,154,31,.2)')}
-const fwd=()=>{const a=th(S.s)+S.psi;return new THREE.Vector3(-Math.sin(a),0,-Math.cos(a))};
-const cp=new THREE.Vector3(),ct=new THREE.Vector3();let acc=0,last=performance.now(),wr=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
- if(!paused&&!S.crash){acc+=dt*TS;let n=0;while(acc>=1/120&&n++<400){step(1/120);acc-=1/120}wr+=S.v*dt*TS/.4}
- if(S.crash){S.ct+=dt;S.phi+=(S.phi>0?1:-1)*dt*1.5;S.phi=clamp(S.phi,-1.45,1.45);$('ov').style.display='flex';if(S.ct>2.2){reset();$('ov').style.display='none'}}
- const[wx,wy]=world(S.s,S.d),p=T3(wx,wy),f=fwd();bike.position.set(p[0],0,p[1]);bike.rotation.y=th(S.s)+S.psi;lean.rotation.z=S.phi;fs.rotation.y=S.del;S.jolt*=.93;model.position.y=S.jolt*.07*Math.sin(now/22);rW.rotation.x=wr;fW.rotation.x=wr;
- for(const o of OBS){const ds=o.s-S.s;o.m.visible=ds>-30&&ds<320;if(o.m.visible){const q=T3(...world(o.s,o.d));o.m.position.set(q[0],0,q[1]);o.m.rotation.y=th(o.s);if(!o.cone){o.m.children[2].scale.setScalar(o.bt==1?3:1);o.m.children[3].scale.setScalar(o.bt==1?3:1)}}}
- gnd.position.x=p[0];gnd.position.z=p[1];
- if(camMode==0){ct.copy(bike.position).addScaledVector(f,-8).add(new THREE.Vector3(0,3,0));cp.lerp(ct,1-Math.exp(-dt*6));cam.position.copy(cp);cam.up.set(0,1,0);cam.lookAt(bike.position.clone().addScaledVector(f,14).add(new THREE.Vector3(0,.8,0)))}
- else{cam.position.copy(bike.position).addScaledVector(f,.1).add(new THREE.Vector3(0,1.3,0));cam.up.set(0,1,0);cam.lookAt(cam.position.clone().addScaledVector(f,30));cam.rotateZ(S.phi*.8)}
- cam.fov=60+S.v*.6;cam.updateProjectionMatrix();R.render(sc,cam);dvs();snn();hud();drawMap()}
-fit();addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();fit()});
-const tg={bP:()=>{paused=!paused;$('bP').textContent=paused?'▶ Continuar':'⏸ Pausa'},bC:()=>camMode^=1,bG:()=>{gust={t0:S.t,dur:.6,amp:(rnd()<.5?-1:1)*9}},bS:()=>{SHON^=1;$('bS').textContent='🛡 Escudo: '+(SHON?'ON':'OFF')},bT:()=>{TS=TS==1?2:TS==2?4:1;$('bT').textContent='⏩ '+TS+'×'}};
-tg.bM=()=>{const c=S.conv^1;reset(1);S.conv=c;$('bM').textContent=c?'🏍 Mota atual':'🧠 NeuroMoto'};
-for(const i in tg)$(i).onclick=tg[i];
-addEventListener('keydown',e=>{const m={' ':'bP',c:'bC',g:'bG',s:'bS'}[e.key.toLowerCase()];if(m){tg[m]();e.preventDefault()}});
-requestAnimationFrame(frame);
-</script></body></html>
+/* ---------- gust simulator (toy inverted pendulum) ---------- */
+const cv=document.getElementById('cv'),x=cv.getContext('2d');
+const rollEl=document.getElementById('roll'),stateEl=document.getElementById('state');
+const shieldIn=document.getElementById('shield'),shieldLbl=document.getElementById('shieldLbl');
+let th=0,om=0,sh=false,taken=0;
+const g=9.81,L=1.0;
+function step(){
+  let u = sh ? (12*th + 4*om) : (2.5*th);   // weak vs PD recovery
+  if(sh && Math.abs(th+0.2*om)>0.05){u = 16*th + 5*om; taken=18;}
+  const a = (g/L)*Math.sin(th) - u;
+  om += a*0.016; th += om*0.016;
+  if(Math.abs(th)>1.2){th=Math.sign(th)*1.2; om=0;}
+}
+function draw(){
+  x.clearRect(0,0,cv.width,cv.height);
+  const cx=cv.width/2, cy=cv.height-40;
+  x.strokeStyle='#243049';x.beginPath();x.moveTo(30,cy);x.lineTo(cv.width-30,cy);x.stroke();
+  x.save();x.translate(cx,cy);x.rotate(th);
+  x.strokeStyle='#dce2f0';x.lineWidth=4;x.beginPath();x.moveTo(0,0);x.lineTo(0,-150);x.stroke();
+  x.fillStyle='#ff9a1f';x.beginPath();x.arc(0,-150,12,0,7);x.fill();
+  x.restore();
+  x.fillStyle='#141b30';x.beginPath();x.arc(cx,cy,10,0,7);x.fill();
+  if(taken>0){x.fillStyle='#3ddc84';x.font='12px monospace';x.fillText('SHIELD ACTIVE',cx-50,cy+28);taken--;}
+  const deg=(th*180/Math.PI).toFixed(1);
+  rollEl.textContent=deg+'°';
+  stateEl.textContent=Math.abs(th)<0.05?'upright':(Math.abs(th)>0.5?'FALLING':'leaning');
+  stateEl.style.color=Math.abs(th)>0.5?'#ff5d5d':'#8a97b5';
+}
+function loop(){step();draw();requestAnimationFrame(loop);}
+document.getElementById('gust').onclick=()=>{om+=(Math.random()<.5?-1:1)*(0.9+Math.random()*0.6);};
+document.getElementById('reset').onclick=()=>{th=0;om=0;};
+shieldIn.onchange=()=>{sh=shieldIn.checked;shieldLbl.textContent=sh?'ON':'OFF';};
+loop();
+
+/* ---------- scoreboard ---------- */
+const DATA={
+  pd:{name:'PD',off:{falls:0,rate:0},on:{falls:0,rate:25}},
+  sac:{name:'SAC',off:{falls:0,rate:0},on:{falls:0,rate:27}},
+  snn:{name:'SNN',off:{falls:175,rate:0},on:{falls:0,rate:54}}
+};
+const sb=document.getElementById('sb'),sbIn=document.getElementById('sbShield'),sbLbl=document.getElementById('sbLbl');
+function renderSB(){
+  const k=sbIn.checked?'on':'off';
+  sbLbl.textContent=sbIn.checked?'ON':'OFF';
+  sb.innerHTML=Object.values(DATA).map(r=>{
+    const d=r[k],fallPct=(d.falls/200*100);
+    return `<div class="sb-row">
+      <div class="sb-name">${r.name}</div>
+      <div class="bar fall"><i style="width:${fallPct}%"></i></div>
+      <div class="sb-num"><b>${d.falls}/200</b> falls</div>
+      <div class="bar int"><i style="width:${d.rate}%"></i></div>
+    </div>`;}).join('');
+}
+sbIn.onchange=renderSB;renderSB();
+
+/* ---------- copy + share ---------- */
+document.getElementById('copyBtn').onclick=()=>{
+  navigator.clipboard.writeText(document.getElementById('cmd').innerText.replace('Copy',''));
+  document.getElementById('copyBtn').textContent='Copied!';
+  setTimeout(()=>document.getElementById('copyBtn').textContent='Copy',1500);
+};
+const U=encodeURIComponent('https://github.com/rafaelcontente/neuSymbolic-Street-bike');
+const T=encodeURIComponent('Can a brain-inspired controller keep an unstable motorcycle upright? An audited MuJoCo testbed with an STL safety shield.');
+document.getElementById('shX').href='https://twitter.com/intent/tweet?text='+T+'&url='+U;
+document.getElementById('shL').href='https://www.linkedin.com/sharing/share-offsite/?url='+U;
+document.getElementById('shH').href='https://news.ycombinator.com/submitlink?u='+U+'&t='+T;
+document.getElementById('shC').onclick=()=>navigator.clipboard.writeText('https://github.com/rafaelcontente/neuSymbolic-Street-bike');
+</script>
+</body>
+</html>

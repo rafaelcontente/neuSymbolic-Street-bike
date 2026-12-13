@@ -1,0 +1,40 @@
+{
+  "seeds": [
+    {
+      "seed": "0",
+      "model": "models/snn_candidate_seed0.pt",
+      "sha256": "90781215be61c6bbf5f018c3a8ed29cf0ba756707d9d32af82ebe8806b0cf210",
+      "falls_without_shield": 187,
+      "falls_with_shield": 0
+    },
+    {
+      "seed": "3000",
+      "model": "models/snn_candidate_seed3000.pt",
+      "sha256": "f9930492da9140ae16c38ceed370712d8fe32bd1267299f8a4836d56775f58d7",
+      "falls_without_shield": 166,
+      "falls_with_shield": 0
+    },
+    {
+      "seed": "1000",
+      "model": "models/snn_candidate_seed1000.pt",
+      "sha256": "66aeb3c5ad7d4191f313ecede36bdca6b04e58f1e8b4daa6ac707d7684785118",
+      "falls_without_shield": 175,
+      "falls_with_shield": 0
+    },
+    {
+      "seed": "4000",
+      "model": "models/snn_candidate_seed4000.pt",
+      "sha256": "0dfa9a852238a816753a5f074c15bd0ea7d8e931bfd1e1b92a4b000c65fbb660",
+      "falls_without_shield": 185,
+      "falls_with_shield": 0
+    },
+    {
+      "seed": "2000",
+      "model": "models/snn_candidate_seed2000.pt",
+      "sha256": "e15d8c1435c932a98062157dd0aea82ded94350467b7ccc484bdd3ec097931be",
+      "falls_without_shield": 165,
+      "falls_with_shield": 0
+    }
+  ],
+  "conclusion": "Current training regime (DAgger with random gusts, 120 episodes, 4 rounds) does not produce SNNs robust to adversarial falsification. STL shield is necessary and sufficient for safety within the declared envelope."
+}

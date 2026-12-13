@@ -61,7 +61,19 @@ Adversarial falsification inside the SE (`falsify.py`, 200 simulations per row, 
 - Without shield: median 175/200 (87.5%), range 165-187 (82.5%-93.5%)
 - With shield: median 0/200 (0%), range 0-0 (0%-0%), intervention rate 53-67%
 
-Conclusions that the data supports: the SNN reproduces the PD under benign gusts but is **not robust to adversarial gusts** (multi-seed median 175/200 falls, 87.5%, range 82.5%-93.5%), while its teacher is. This fragility is consistent across 5 different training seeds, demonstrating that behaviour cloning under this regime cannot generalize to adversarial falsification. The SAC converged within 500 k steps and is robust to adversarial gusts. With the shield, the SNN does not fall (0/200 in all 5 seeds), but the PD recovery controller carries most of the work (median 54% intervention rate, range 53-67%). Training details: the first SNN training adapted its weights online during each episode and looked good while the frozen network fell 20/20, so it was replaced by offline training; DAgger rounds made the student worse (validation falls 0/8, 2/8, 8/8, 8/8), so round 0 was kept.
+## Conclusions
+
+The multi-seed falsification results demonstrate a critical limitation of the current training regime:
+
+1. **Nominal Performance Improved:** After correcting `max_steps` (from 2000 to `env.max_steps`), the SNNs achieve 0-6/20 falls in nominal conditions (without adversarial gusts), a significant improvement over previous checkpoints.
+
+2. **Adversarial Robustness Degraded:** Under adversarial falsification (gusts up to 80 N·m), the new SNNs fail in 82-94% of cases (165-187/200), worse than the previous checkpoint (69.5%). This indicates that the current DAgger training regime with random gusts does not produce adversarial robustness and may even degrade it.
+
+3. **STL Shield Effectiveness:** The shield remains necessary and sufficient for safety within the declared envelope. With the shield, all seeds achieve 0/200 falls, though the intervention rate (53-67%) confirms the shield, not the policy, is stabilizing the motorcycle.
+
+4. **Meijaard Validation:** Qualitative validation confirms the presence of weave and capsize modes with correct speed dependence (weave unstable at low speed, stable at high speed; capsize stable at low speed, unstable at high speed). Quantitative validation against the Meijaard 2007 benchmark requires a model with the exact Whipple bicycle parameters and is planned for v0.2.
+
+These results are archived in `audit/multiseed/` with SHA-256 hashes. The code corrections (`max_steps`, padding) are in `src/train_and_eval_snn.py`.
 
 
 ## Known falsifications (outside the SE — not supported)

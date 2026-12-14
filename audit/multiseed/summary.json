@@ -2,31 +2,31 @@
   {
     "seed": "0",
     "model": "models/snn_candidate_seed0.pt",
-    "stdout": "snn        shield=OFF  evals= 200  falls found=187  min margin=-0.886 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.598 rad  intervention rate 53%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-120126.json\n",
+    "stdout": "snn        shield=OFF  evals= 200  falls found=156  min margin=-0.839 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.392 rad  intervention rate 56%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-200525.json\n",
     "status": "success"
   },
   {
     "seed": "1000",
     "model": "models/snn_candidate_seed1000.pt",
-    "stdout": "snn        shield=OFF  evals= 200  falls found=175  min margin=-0.879 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.543 rad  intervention rate 59%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-120442.json\n",
+    "stdout": "snn        shield=OFF  evals= 200  falls found=171  min margin=-0.856 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.344 rad  intervention rate 51%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-200843.json\n",
     "status": "success"
   },
   {
     "seed": "2000",
     "model": "models/snn_candidate_seed2000.pt",
-    "stdout": "snn        shield=OFF  evals= 200  falls found=165  min margin=-0.856 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.432 rad  intervention rate 54%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-120754.json\n",
+    "stdout": "snn        shield=OFF  evals= 200  falls found=199  min margin=-0.925 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.518 rad  intervention rate 69%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-201149.json\n",
     "status": "success"
   },
   {
     "seed": "3000",
     "model": "models/snn_candidate_seed3000.pt",
-    "stdout": "snn        shield=OFF  evals= 200  falls found=166  min margin=-0.831 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.313 rad  intervention rate 53%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-121123.json\n",
+    "stdout": "snn        shield=OFF  evals= 200  falls found=159  min margin=-0.905 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.386 rad  intervention rate 51%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-201444.json\n",
     "status": "success"
   },
   {
     "seed": "4000",
     "model": "models/snn_candidate_seed4000.pt",
-    "stdout": "snn        shield=OFF  evals= 200  falls found=185  min margin=-0.865 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.324 rad  intervention rate 67%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-121450.json\n",
+    "stdout": "snn        shield=OFF  evals= 200  falls found=157  min margin=-0.869 rad  intervention rate 0%\nsnn        shield=ON   evals= 200  falls found=  0  min margin=+0.377 rad  intervention rate 40%\naudit record: /Users/rafaelcontente/Desktop/neuSymbolic-Street-bike/neuSymbolic-Street-bike/audit/falsify_20261213-201757.json\n",
     "status": "success"
   }
 ]

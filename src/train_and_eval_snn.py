@@ -31,8 +31,10 @@ def setup_adversarial_gusts(env, max_steps, rng, dt=0.005):
     env.external_roll_torque = lambda t: gust_schedule[int(t / dt)] if int(t / dt) < max_steps else 0.0
 
 
-def rollout(env, teacher, student, use_student, noise, rng, seed, max_steps=2000):
+def rollout(env, teacher, student, use_student, noise, rng, seed, max_steps=None):
     """One episode; returns (observations, teacher actions). Executed action = student's (DAgger) or teacher + noise."""
+    if max_steps is None:
+        max_steps = getattr(env, "max_steps", 1000)
     obs, _ = env.reset(seed=seed)
     teacher.reset(); student.reset()
     O, A, done = [], [], False
@@ -89,8 +91,10 @@ def fit(net, data, steps, lr, seg=50, burn=10, batch=32, w=(100.0, 10.0), rng=No
     return last
 
 
-def train_bc(net, teacher, speed, episodes, seed, rounds=4, fit_steps=300, lr=2e-3, noise=0.3, val_seeds=tuple(range(7000, 7040)), max_steps=2000):
+def train_bc(net, teacher, speed, episodes, seed, rounds=4, fit_steps=300, lr=2e-3, noise=0.3, val_seeds=tuple(range(7000, 7040)), max_steps=None):
     env, rng, student = StreetBikeEnv(target_vel=speed), np.random.default_rng(seed), SNNController(net)
+    if max_steps is None:
+        max_steps = getattr(env, "max_steps", 1000)
     per_round, data, hist, best = max(2, episodes // rounds), [], [], None
     for r in range(rounds):
         net.eval()

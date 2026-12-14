@@ -42,11 +42,40 @@ _CTRL = {}
 
 
 def learned_controller(kind, snn_path='models/snn_actor.pt'):
-    """'snn' -> models/snn_actor.pt, 'sac' -> models/sac_street_bike.zip (loaded once)."""
+    """'snn' -> models/snn_actor.pt, 'sac' -> models/sac_street_bike.zip, 'mlp' -> snn_path (loaded once)."""
     if kind not in _CTRL:
         from controllers import SACController, load_snn
         if kind == 'snn':
             _CTRL[kind] = load_snn(snn_path)
+        elif kind == 'mlp':
+            import torch
+            import torch.nn as nn
+            class _MLP(nn.Module):
+                def __init__(self):
+                    super().__init__()
+                    self.net = nn.Sequential(
+                        nn.Linear(5, 64),
+                        nn.ReLU(),
+                        nn.Linear(64, 64),
+                        nn.ReLU(),
+                        nn.Linear(64, 2),
+                        nn.Tanh()
+                    )
+                def forward(self, x):
+                    return self.net(x)
+            class MLPWrapper:
+                def __init__(self, path):
+                    self.model = _MLP()
+                    self.model.load_state_dict(torch.load(path, map_location='cpu', weights_only=True))
+                    self.model.eval()
+                def act(self, obs):
+                    with torch.no_grad():
+                        obs_t = torch.FloatTensor(obs).unsqueeze(0)
+                        action = self.model(obs_t).squeeze(0).numpy()
+                    return action.astype(np.float32)
+                def reset(self):
+                    pass
+            _CTRL[kind] = MLPWrapper(snn_path)
         else:
             from stable_baselines3 import SAC
             _CTRL[kind] = SACController(SAC.load('models/sac_street_bike'))
@@ -102,7 +131,7 @@ def simulate(params, policy_kind, use_shield, hold=0.3, margin=0.75, vmin=3.5, v
     dt = env.model.opt.timestep
 
     # Learned controller (loaded once, reset per episode)
-    ctrl = learned_controller(policy_kind, snn_path) if policy_kind in ('snn', 'sac') else None
+    ctrl = learned_controller(policy_kind, snn_path) if policy_kind in ('snn', 'sac', 'mlp') else None
     if ctrl:
         ctrl.reset()
 

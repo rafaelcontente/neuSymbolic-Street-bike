@@ -34,7 +34,7 @@ SAC and spiking-network (SNN) policies for speed tracking and balance at 3.5 m/s
 
 ## Not validated
 - No comparison with measured data from a real motorcycle; no validation against the Whipple/Meijaard benchmark.
-- The SAC stabilises the bike (0/40 nominal, 0/100 adversarial). The SNN does not stabilise it under adversarial gusts (56% falls). R8a (SAC) is **met**; R8b (SNN) is **not met**.
+- The SAC stabilises the bike (0/40 nominal, 0/100 adversarial). The SNN does not stabilise it under adversarial gusts (released checkpoint: 139/200; five seeds: 165-187/200). R8a (SAC) is **met**; R8b (SNN) is **not met**.
 - The SNN was trained from the PD teacher only (behaviour cloning). Five training seeds were evaluated separately from the released checkpoint.
 - Falsification is a search, not a proof. Perception (DVS) is not in the control loop.
 - The controller knows the true mass, CG and friction (no model mismatch).

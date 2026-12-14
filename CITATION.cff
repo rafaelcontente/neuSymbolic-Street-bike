@@ -1,29 +1,18 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "neuSymbolic-Street-bike"
+title: "NeuroSymbolic Street Bike: Spiking control with an STL runtime safety shield"
 type: software
 authors:
-  - given-names: Rafael
-    family-names: Contente
-version: 0.1.0
-date-released: 2026-12-13
-license: MIT
+  - family-names: Contente
+    given-names: Rafael
 repository-code: "https://github.com/rafaelcontente/neuSymbolic-Street-bike"
-url: "https://rafaelcontente.github.io/neuSymbolic-Street-bike/"
-abstract: >-
-  A MuJoCo motorcycle balance environment with SAC and spiking-network
-  policies, an STL runtime safety shield, automated adversarial
-  falsification, and audit trails. Includes bit-exact counterexample
-  replay, multi-seed training with adversarial gusts, and rigid-body
-  dynamics validation via MuJoCo linearization (weave/capsize modes).
+license: MIT
 keywords:
-  - motorcycle
-  - reinforcement-learning
-  - spiking-neural-networks
-  - neurosymbolic
-  - safety-shield
-  - signal-temporal-logic
-  - adversarial-falsification
-  - mujoco
-  - behavioral-cloning
-  - reproducible-research
+  - spiking neural networks
+  - neuromorphic
+  - safe reinforcement learning
+  - signal temporal logic
+  - runtime verification
+  - MuJoCo
+  - motorcycle balance
+  - event camera

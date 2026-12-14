@@ -2,7 +2,7 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,20,24&height=200&section=header&text=NeuroSymbolic%20Street%20Bike&fontSize=48&fontColor=ffffff&animation=fadeIn&desc=Learned%20control%20%C2%B7%20Symbolic%20safety%20%C2%B7%20Neuromorphic%20sensing&descSize=18&descAlignY=72" alt="NeuroSymbolic Street Bike banner" width="100%"/>
 
-### 🏍️ A research testbed for autonomous motorcycle balance — where **spiking networks** meet **formal safety guarantees**
+### 🏍️ A research testbed for autonomous motorcycle balance — where **spiking networks** meet a **runtime safety shield**
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/rafaelcontente/neuSymbolic-Street-bike/tests.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=tests&color=2ea44f)](https://github.com/rafaelcontente/neuSymbolic-Street-bike/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
@@ -15,7 +15,6 @@
 ![Three.js](https://img.shields.io/badge/Three.js-Dashboards-000000?style=flat-square&logo=threedotjs&logoColor=white)
 ![STL](https://img.shields.io/badge/Safety-Signal%20Temporal%20Logic-D62828?style=flat-square)
 ![Status](https://img.shields.io/badge/policies-need%20retraining-F4A300?style=flat-square)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25151882.svg)](https://doi.org/10.5281/zenodo.25151882)
 
 <a href="#-quick-start"><b>Quick start</b></a> &nbsp;·&nbsp;
 <a href="#-architecture"><b>Architecture</b></a> &nbsp;·&nbsp;
@@ -32,7 +31,7 @@
 
 > [!IMPORTANT]
 > **Status in one sentence:** the physical model, safety shield, tests and tooling are **verified by automated tests, within the limitations listed below**
-> (no comparison with real vehicle data). The SAC converged at 500k steps (0/40 falls). The SNN was behaviour-cloned from the PD teacher (0/40 nominal, 56% falls under 80 N·m adversarial gusts).
+> (no comparison with real vehicle data). The SAC converged at 500k steps (0/40 falls). The SNN was behaviour-cloned from the PD teacher (0/40 nominal). Falls without the shield under 80 N·m adversarial gusts: released checkpoint (`models/snn_actor.pt`): 139/200 (69.5%); five separately trained seeds (`audit/multiseed/`): 165-187/200 (82.5-93.5%).
 > Requirement → test → result: [`spec/requirements.md`](spec/requirements.md) · [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) · [`docs/HAZARD_LOG.md`](docs/HAZARD_LOG.md).
 
 ## ✨ Highlights
@@ -47,7 +46,7 @@ Leaky integrate-and-fire actor built with **snnTorch**, behaviour-cloned from a 
 </td>
 <td width="25%" valign="top">
 
-### 🛡️ Formal safety
+### 🛡️ Runtime safety
 **STL** runtime shield with *predictive robustness* and early proportional override (Simplex architecture).
 
 </td>
@@ -101,7 +100,7 @@ Realistic mass, rake, trail and tyre friction, guarded by an automated **pytest 
 | `StreetBikeEnv` | ![verified](https://img.shields.io/badge/-verified-2ea44f?style=flat-square) | Roll about the forward axis, inertia-consistent randomisation, configurable `target_vel`. |
 | STL safety shield | ![tested](https://img.shields.io/badge/-verified%20by%20tests-2ea44f?style=flat-square) | Early PD override with 0.3 s hysteresis; no counterexample found inside the Supported Envelope, counterexamples exist outside it. |
 | SAC policy | ![converged](https://img.shields.io/badge/-converged%20(500k)-2ca02c?style=flat-square) | 500 k steps at 3.5 m/s: 0/40 falls without the shield, 0/100 under adversarial falsification. |
-| SNN policy | ![partial](https://img.shields.io/badge/-trained%20(PD%20clone)-F4A300?style=flat-square) | 0/40 nominal, 139/200 (69.5%) under 80 N·m adversarial gusts. Shield required for safety. |
+| SNN policy | ![partial](https://img.shields.io/badge/-trained%20(PD%20clone)-F4A300?style=flat-square) | 0/40 nominal; under 80 N·m adversarial gusts, released checkpoint (`models/snn_actor.pt`): 139/200 (69.5%); five separately trained seeds (`audit/multiseed/`): 165-187/200 (82.5-93.5%). Shield required for safety. |
 | DVS emulator | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Event generation from state changes (see [limitations](#-known-limitations)). |
 | C++ trajectory simulator | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Simplified pendulum model, independent from MuJoCo. |
 | Dashboards | ![functional](https://img.shields.io/badge/-functional-1E90FF?style=flat-square) | Trajectory viewer + standalone JavaScript simulator, validator and scenario calculator. |
@@ -466,6 +465,6 @@ Released under the [MIT License](LICENSE.md).
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,20,24&height=100&section=footer" alt="footer" width="100%"/>
 
-**Built to answer one question honestly: can a neuromorphic controller keep an unstable bike upright — and can we prove it stays safe?**
+**Built to answer one question honestly: can a neuromorphic controller keep an unstable bike upright — and how far can we test that it stays safe? (Tested by falsification, not formally proven.)**
 
 </div>

@@ -7,7 +7,7 @@ authors:
     family-names: Contente
 version: 0.1.0
 date-released: 2026-12-13
-license: Apache-2.0
+license: MIT
 repository-code: "https://github.com/rafaelcontente/neuSymbolic-Street-bike"
 url: "https://rafaelcontente.github.io/neuSymbolic-Street-bike/"
 abstract: >-

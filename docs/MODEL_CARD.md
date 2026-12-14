@@ -15,7 +15,7 @@ SAC and spiking-network (SNN) policies for speed tracking and balance at 3.5 m/s
 ## What the results mean
 - **R1 is about the shield, not the policies.** With the shield active from a predicted roll of 0.05 rad and a 0.3 s hold, the closed loop is mostly the PD recovery
   controller. R1 states that *PD recovery + stand-in policies* did not fall inside the Supported Envelope. It does not state that SAC or the SNN are safe.
-- **Always read the fall rate together with the intervention rate.** Measured: SAC 0/40 falls with or without the shield (0% intervention); SNN 0/40 nominal (0% intervention). Under adversarial falsification (80 N·m gusts, bilateral), the SNN falls 139/200 (69.5%) without the shield. With the shield: 0/200 falls, 50% intervention rate. The shield is required for SNN safety under adversarial conditions.
+- **Always read the fall rate together with the intervention rate.** Measured: SAC 0/40 falls with or without the shield (0% intervention); SNN 0/40 nominal (0% intervention). Under adversarial falsification (80 N·m gusts, bilateral), SNN falls without the shield are 139/200 (69.5%) for the released checkpoint (`models/snn_actor.pt`) and 165-187/200 (82.5-93.5%) for five separately trained seeds (`audit/multiseed/`). With the shield: 0/200 falls; intervention rate 50% (released) and 53-67% (five seeds). The shield is required for SNN safety under adversarial conditions.
 - **The SNN is a clone of the PD**, trained by behaviour cloning; it inherits its behaviour in benign conditions but not its robustness.
 - **The SAC converged** (500k steps, shaped reward). It achieves 0/40 falls and 0/100 under adversarial falsification without the shield, matching the PD baseline.
 
@@ -35,12 +35,12 @@ SAC and spiking-network (SNN) policies for speed tracking and balance at 3.5 m/s
 ## Not validated
 - No comparison with measured data from a real motorcycle; no validation against the Whipple/Meijaard benchmark.
 - The SAC stabilises the bike (0/40 nominal, 0/100 adversarial). The SNN does not stabilise it under adversarial gusts (56% falls). R8a (SAC) is **met**; R8b (SNN) is **not met**.
-- The SNN was trained from the PD teacher only (behaviour cloning); training used a single seed and the numbers have not been repeated across training seeds.
+- The SNN was trained from the PD teacher only (behaviour cloning). Five training seeds were evaluated separately from the released checkpoint.
 - Falsification is a search, not a proof. Perception (DVS) is not in the control loop.
 - The controller knows the true mass, CG and friction (no model mismatch).
 
 
-- **SNN training limitations:** The current SNN was trained once with a single seed, without adversarial gusts during training, and validated with only 8 episodes. The high fall rate (139/200) under adversarial falsification reflects this limited training regime. A new training run with adversarial gusts and multi-seed validation is pending.
+- **SNN training limitations:** none of the evaluated checkpoints is robust to adversarial gusts. The exact training configuration of the released checkpoint still needs to be documented.
 
 ## Limitations and failure modes
 See `docs/HAZARD_LOG.md`. Main ones: actuator saturation at low speed, shield doing most of the work, fragility of the learned policies to adversarial gusts.

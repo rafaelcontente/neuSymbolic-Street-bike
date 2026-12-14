@@ -90,8 +90,8 @@ table.trade th{color:var(--dim);font-weight:600;font-size:13px;text-transform:up
 
 <header class="wrap hero">
   <div class="eyebrow">Open-source research testbed · MIT License</div>
-  <h1>Can a brain-inspired controller keep an unstable motorcycle upright — and can we prove it stays safe?</h1>
-  <p class="lead">A MuJoCo motorcycle, a SAC agent and a spiking neural network, guarded by a formally specified STL runtime safety shield. Adversarial search tries to break it, every run leaves an audit trail, and the repository reports its failures as loudly as its wins.</p>
+    <h1>Can a brain-inspired controller keep an unstable motorcycle upright — and how far can we test that it stays safe?</h1>
+  <p class="lead">A MuJoCo motorcycle, a SAC agent and a spiking neural network, guarded by a runtime safety shield with an STL-specified property (tested, not formally proven). Adversarial search tries to break it, every run leaves an audit trail, and the repository reports its failures as loudly as its wins.</p>
   <div class="btns">
     <a class="btn primary" href="#try">Run it in 60 seconds</a>
     <a class="btn" href="https://github.com/rafaelcontente/neuSymbolic-Street-bike">★ Star on GitHub</a>
@@ -110,18 +110,18 @@ table.trade th{color:var(--dim);font-weight:600;font-size:13px;text-transform:up
   <h2>A motorcycle below ≈ 5 m/s is a falling inverted pendulum you have to steer out of the fall.</h2>
   <div class="grid3">
     <div class="card"><div class="ico">🧠</div><h3>Efficient, brain-like control</h3>
-      <p class="sub">Spiking neural networks fire sparsely and could run on neuromorphic chips. But can they balance a real unstable machine?</p></div>
+        <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
     <div class="card"><div class="ico">🛡️</div><h3>Safety you can state</h3>
-      <p class="sub">A runtime shield enforces <code>G(|roll| &lt; 0.8 rad)</code> by predicting the lean 0.2 s ahead and taking over before it is too late.</p></div>
+        <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
     <div class="card"><div class="ico">🔬</div><h3>Evidence, not vibes</h3>
-      <p class="sub">Requirements R0–R8 map to tests. A falsifier hunts for gusts that topple the bike and archives every counterexample for replay.</p></div>
+        <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
   </div>
 </section>
 
 <section class="wrap">
   <div class="eyebrow">Feel the problem</div>
   <h2>The gust test</h2>
-  <p class="sub">Hit the bike with a crosswind. A toy inverted-pendulum model, for intuition only — the real numbers are the audited MuJoCo runs below.</p>
+    <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p>
   <div class="simrow">
     <div style="flex:1;min-width:300px">
       <canvas id="cv" width="520" height="260"></canvas>
@@ -136,7 +136,7 @@ table.trade th{color:var(--dim);font-weight:600;font-size:13px;text-transform:up
         <label class="toggle"><input type="checkbox" id="shield"><span class="switch"></span>
         Shield: <b id="shieldLbl">OFF</b></label>
       </p>
-      <p class="sub">Shield OFF → a weak controller lets the lean grow. Shield ON → predictive PD recovery takes over once the predicted roll passes 0.05 rad.</p>
+        <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p>
     </div>
   </div>
 </section>
@@ -144,20 +144,20 @@ table.trade th{color:var(--dim);font-weight:600;font-size:13px;text-transform:up
 <section class="wrap">
   <div class="eyebrow">The honest scoreboard</div>
   <h2>Adversarial gusts up to 80 N·m, 200 simulations per row, 3.5 m/s</h2>
-  <p class="sub">Toggle the shield and watch who really holds the bike up. <span class="pill">bar = share of runs that ended in a fall</span> <span class="pill">right = shield interventions</span></p>
+    <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p>
   <div class="sb-head">
     <label class="toggle"><input type="checkbox" id="sbShield"><span class="switch"></span>
     Shield: <b id="sbLbl">OFF</b></label>
   </div>
   <div class="sb" id="sb"></div>
-  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. An adversarially trained SNN still fell 139/200 (69.5%).</p>
+    <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p>
   <div class="note"><b>The takeaway:</b> SAC holds the bike on its own. The spiking network imitates its PD teacher in calm weather but breaks under adversarial gusts — and with the shield it never falls, because the shield drives 53–67% of the time. The repo makes you read both numbers together.</div>
 </section>
 
 <section class="wrap">
   <div class="eyebrow">Why the SNN exists</div>
   <h2>The neuromorphic trade-off: energy vs CPU speed</h2>
-  <p class="sub">The SNN is not "worse" than a standard MLP — it is optimized for a different metric. On neuromorphic hardware, where each spike costs ~1 pJ and each MAC costs ~100 pJ, the SNN is orders of magnitude more energy-efficient.</p>
+    <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p>
   <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-top:20px">
     <img src="docs/snn_mlp_tradeoff.png" alt="SNN vs MLP Trade-off" style="flex:1;min-width:300px;max-width:520px;border-radius:12px;border:1px solid var(--line)"/>
     <div style="flex:1;min-width:300px">
@@ -167,7 +167,7 @@ table.trade th{color:var(--dim);font-weight:600;font-size:13px;text-transform:up
         <tr><td>Spikes / decision</td><td>N/A (dense)</td><td>25 spikes</td><td style="color:var(--green)">🟢 SNN</td></tr>
         <tr><td>Latency on CPU</td><td>38 μs</td><td>633 μs</td><td style="color:var(--red)">🔴 MLP (15× faster)</td></tr>
       </table>
-      <p class="sub" style="margin-top:12px;font-size:14px"><b>The takeaway:</b> The SNN is slower on CPU because PyTorch is optimized for dense math. But for low-power, safety-critical edge devices, the SNN + STL shield is the ideal combination.</p>
+        <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p>
     </div>
   </div>
 </section>
@@ -175,12 +175,12 @@ table.trade th{color:var(--dim);font-weight:600;font-size:13px;text-transform:up
 <section class="wrap">
   <div class="eyebrow">What we found the hard way</div>
   <h2>Building a trustworthy model meant catching our own mistakes</h2>
-  <p class="sub">All of them are fixed, tested and documented.</p>
+    <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p>
   <div class="grid3">
-    <div class="card"><h3>Fork through the floor</h3><p class="sub">The original fork penetrated the ground (≈ 36 kN contact force) and braked the bike in 0.1 s — so "no controller" never fell.</p></div>
-    <div class="card"><h3>Roll about the wrong axis</h3><p class="sub">The environment measured pitch, not roll. Every "roll" metric and shield threshold was about the wrong rotation.</p></div>
-    <div class="card"><h3>56 kg wheels</h3><p class="sub">A density slip made each wheel weigh as much as a person and dominated the gyroscopic effect. Now 12 kg and 10 kg.</p></div>
-    <div class="card"><h3>Tests that tested nothing</h3><p class="sub">Reset options were silently ignored, so two requirements passed vacuously. The env now raises on unknown options.</p></div>
+    <div class="card"><h3>Fork through the floor</h3>  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
+    <div class="card"><h3>Roll about the wrong axis</h3>  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
+    <div class="card"><h3>56 kg wheels</h3>  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
+    <div class="card"><h3>Tests that tested nothing</h3>  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
   </div>
 </section>
 
@@ -194,16 +194,16 @@ python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -q                                   <span class="cmt"># 25 passed</span>
 python src/falsify.py --policies pd snn --budget 50 --seed 1</pre>
-  <p class="sub">You will see the SNN falling under adversarial gusts without the shield (≈ 175/200) and <b>0 falls</b> with it, plus how often the shield took over (53–67%).</p>
+    <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p>
 </section>
 
 <section class="wrap">
   <div class="eyebrow">Inside the box</div>
   <div class="grid3">
-    <div class="card"><h3>Model</h3><p class="sub">290 kg bike + rider, 1.45 m wheelbase, 25° rake, trail ≈ 0.095 m, ellipsoid tyres. Qualitative validation of weave/capsize modes; quantitative Meijaard benchmark validation planned for v0.2.</p></div>
-    <div class="card"><h3>Shield</h3><p class="sub">Predictive robustness ρ = 0.8 − |roll + 0.2·rate|, PD override, 0.3 s hysteresis found by falsification. Every intervention is logged and explained.</p></div>
-    <div class="card"><h3>Audit trail</h3><p class="sub">Each run records commit, seeds, library versions, file hashes and metrics. Counterexamples replay with <code>falsify.py --replay</code>.</p></div>
-    <div class="card"><h3>Neuromorphic</h3><p class="sub">LIF spiking actor trained by DAgger-style cloning, plus a DVS event-camera emulator in C++/pybind11.</p></div>
+    <div class="card"><h3>Model</h3>  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
+    <div class="card"><h3>Shield</h3>  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
+    <div class="card"><h3>Audit trail</h3>  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
+    <div class="card"><h3>Neuromorphic</h3>  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
   </div>
 </section>
 
@@ -221,8 +221,8 @@ python src/falsify.py --policies pd snn --budget 50 --seed 1</pre>
   <div class="eyebrow">Help it travel</div>
   <h2>Open problems are open invitations</h2>
   <div class="grid3">
-    <div class="card"><div class="ico">🧪</div><h3>Test it</h3><p class="sub">Run the quick start, try to break the shield, open an issue with the counterexample file.</p></div>
-    <div class="card"><div class="ico">🛠️</div><h3>Build on it</h3><p class="sub">Roadmap: adversarially trained SNNs across seeds, model mismatch, event-stream inputs, validation against measured IMU data.</p></div>
+    <div class="card"><div class="ico">🧪</div><h3>Test it</h3>  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
+    <div class="card"><div class="ico">🛠️</div><h3>Build on it</h3>  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p></div>
     <div class="card"><div class="ico">📣</div><h3>Share it</h3><p class="sub" style="margin-bottom:8px">
       <a class="btn" id="shX" target="_blank">Post on X</a>
       <a class="btn" id="shL" target="_blank">LinkedIn</a>
@@ -234,7 +234,7 @@ python src/falsify.py --policies pd snn --budget 50 --seed 1</pre>
 <footer class="wrap">
   MIT licensed · cite via <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike/blob/main/CITATION.cff">CITATION.cff</a> ·
   <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike">github.com/rafaelcontente/neuSymbolic-Street-bike</a>
-  <p class="sub">A research prototype: the question is open, and the repository says so.</p>
+    <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p>
 </footer>
 
 <script>

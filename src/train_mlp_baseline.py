@@ -100,6 +100,8 @@ def main():
     ap.add_argument('--seed', type=int, default=42)
     ap.add_argument('--out', default='models/mlp_baseline.pt')
     a = ap.parse_args()
+    torch.manual_seed(a.seed)
+    np.random.seed(a.seed)
     
     print("Creating teacher (PD) and student (MLP)...")
     teacher = PDController()

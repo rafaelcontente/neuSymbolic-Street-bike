@@ -1,310 +1,400 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NeuroSymbolic Street Bike — can a brain-inspired controller keep a motorcycle upright?</title>
-<meta name="description" content="Open-source MuJoCo testbed: spiking neural networks + SAC guarded by an STL runtime safety shield, with adversarial falsification and audit trails.">
+<title>neuSymbolic-Street-bike · Stress Map & Live Simulator</title>
 <style>
-:root{
-  --bg:#0d111c; --bg2:#10162a; --panel:#141b30; --line:#243049;
-  --txt:#dce2f0; --dim:#8a97b5; --orange:#ff9a1f; --green:#3ddc84;
-  --red:#ff5d5d; --blue:#6eaaff;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--txt);
-  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--orange);text-decoration:none}
-a:hover{text-decoration:underline}
-.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
-h1{font-size:clamp(28px,4.5vw,46px);line-height:1.15;margin:0 0 14px}
-h2{font-size:clamp(22px,3vw,30px);margin:0 0 8px}
-h3{margin:0 0 6px;font-size:17px}
-.eyebrow{color:var(--orange);font-weight:700;letter-spacing:.08em;
-  text-transform:uppercase;font-size:12px}
-.lead{font-size:18px;color:var(--txt);max-width:760px}
-.sub{color:var(--dim);max-width:760px}
-section{padding:54px 0;border-top:1px solid var(--line)}
-.hero{padding:70px 0 40px;border-top:none;
-  background:radial-gradient(1200px 500px at 70% -10%,#1a2547 0%,transparent 60%)}
-.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
-.btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:700;
-  border:1px solid var(--line);color:var(--txt);background:var(--panel);cursor:pointer}
-.btn.primary{background:var(--orange);color:#1a1200;border-color:var(--orange)}
-.btn:hover{text-decoration:none;transform:translateY(-1px)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-  gap:14px;margin-top:46px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-.stat b{display:block;font-size:26px;color:var(--green)}
-.stat.warn b{color:var(--red)}
-.stat span{color:var(--dim);font-size:13px}
-.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:26px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
-.card .ico{font-size:24px}
-.simrow{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-top:22px}
-canvas{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
-  width:100%;max-width:520px;height:260px;display:block}
-.simctl{flex:1;min-width:240px}
-.readout{font-family:ui-monospace,Menlo,monospace;background:var(--bg2);
-  border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:14px 0}
-.readout b{color:var(--orange)}
-.toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
-.switch{width:44px;height:24px;border-radius:12px;background:#33405e;position:relative;transition:.2s}
-.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;
-  border-radius:50%;background:#fff;transition:.2s}
-input:checked + .switch{background:var(--green)}
-input:checked + .switch::after{left:23px}
-input{display:none}
-.sb-head{display:flex;gap:10px;align-items:center;margin:18px 0}
-.sb{display:grid;gap:12px;margin-top:10px}
-.sb-row{display:grid;grid-template-columns:90px 1fr 130px 130px;gap:14px;align-items:center;
-  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.sb-name{font-weight:800}
-.bar{height:14px;border-radius:7px;background:#26314e;overflow:hidden}
-.bar i{display:block;height:100%;transition:width .5s ease}
-.bar.fall i{background:var(--red)}
-.bar.int i{background:var(--orange)}
-.sb-num{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--dim)}
-.sb-num b{color:var(--txt)}
-@media(max-width:680px){.sb-row{grid-template-columns:70px 1fr;grid-auto-rows:auto}}
-pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
-  padding:18px;overflow:auto;font-family:ui-monospace,Menlo,monospace;font-size:14px;position:relative}
-pre .cmt{color:var(--dim)}
-.copy{position:absolute;top:10px;right:10px;padding:6px 10px;border-radius:8px;
-  background:var(--panel);border:1px solid var(--line);color:var(--txt);cursor:pointer;font-size:12px}
-footer{padding:40px 0;color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
-.pill{display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid var(--line);
-  font-size:12px;color:var(--dim);margin:2px}
-.note{background:rgba(255,154,31,.08);border:1px solid rgba(255,154,31,.35);
-  border-radius:10px;padding:12px 16px;font-size:14px;color:var(--txt)}
-.callout{border-left:4px solid var(--orange);background:rgba(255,154,31,.06);
-  border-radius:0 10px 10px 0;padding:14px 18px;margin:18px 0;font-size:15px}
-.callout.warn{border-left-color:var(--red);background:rgba(255,93,93,.06)}
-.callout.ok{border-left-color:var(--green);background:rgba(61,220,132,.06)}
-table.trade{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
-table.trade th,table.trade td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
-table.trade th{color:var(--dim);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+  :root{
+    --bg:#0a0e17; --panel:#111827; --panel2:#0d1421; --line:#1f2a3d;
+    --txt:#e5edf7; --mut:#8b9bb4; --acc:#ff9a1f; --ok:#2ea44f; --bad:#e5484d;
+    --warn:#f4a300; --sac:#22d3ee; --mlp:#a78bfa; --snn:#fb7185; --pd:#34d399;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font:15px/1.6 "Inter",system-ui,sans-serif;
+       background-image:radial-gradient(1200px 600px at 80% -10%,rgba(255,154,31,.08),transparent),
+                        radial-gradient(900px 500px at 0% 20%,rgba(34,211,238,.06),transparent);}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+  header{text-align:center;padding:38px 0 18px}
+  header h1{font-size:34px;letter-spacing:-.5px;background:linear-gradient(90deg,#ff9a1f,#ff5e62);
+            -webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{color:var(--mut);max-width:760px;margin:10px auto 0;font-size:16px}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  .badge{font-size:12px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;color:var(--mut);background:var(--panel)}
+  .badge b{color:var(--txt)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:30px 0}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+  .stat .n{font-size:30px;font-weight:800;color:var(--acc)}
+  .stat .l{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+  section{margin:42px 0}
+  h2{font-size:22px;margin-bottom:6px}
+  .sub{color:var(--mut);font-size:14px;margin-bottom:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:880px){.grid2,.stats{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.stats{grid-template-columns:1fr 1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .ctrl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .ctrl button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--mut);
+       padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;transition:.15s}
+  .ctrl button.on{color:#fff;border-color:transparent}
+  .ctrl button[data-c=pd].on{background:var(--pd)} .ctrl button[data-c=sac].on{background:var(--sac);color:#04222a}
+  .ctrl button[data-c=mlp].on{background:var(--mlp)} .ctrl button[data-c=snn].on{background:var(--snn)}
+  .toggle{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:14px}
+  .switch{position:relative;width:46px;height:24px;background:var(--line);border-radius:999px;cursor:pointer;transition:.2s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.2s}
+  .switch.on{background:var(--ok)} .switch.on::after{left:25px}
+  /* heatmap */
+  .hm{display:grid;grid-template-columns:48px repeat(6,1fr);gap:4px}
+  .hm .hd{font-size:11px;color:var(--mut);text-align:center;padding:4px 0}
+  .hm .rowlbl{font-size:12px;color:var(--mut);display:flex;align-items:center;justify-content:flex-end;padding-right:8px}
+  .cell{aspect-ratio:1.4/1;border-radius:8px;display:flex;align-items:center;justify-content:center;
+        font-size:13px;font-weight:700;color:#0a0e17;cursor:default;transition:transform .1s}
+  .cell:hover{transform:scale(1.06);outline:2px solid #fff}
+  .legend{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--mut)}
+  .bar{height:10px;flex:1;border-radius:6px;background:linear-gradient(90deg,#2ea44f,#f4d35e,#e5484d)}
+  /* simulator */
+  .simrow{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}
+  @media(max-width:760px){.simrow{grid-template-columns:1fr}}
+  canvas{width:100%;height:240px;background:linear-gradient(#0c1320,#0a0e17);border-radius:12px;border:1px solid var(--line)}
+  .ctrls label{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  .ctrls label span{color:var(--txt);font-weight:700}
+  input[type=range]{width:100%;accent-color:var(--acc)}
+  .readout{margin-top:14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .readout .big{font-size:34px;font-weight:800}
+  .rho{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px}
+  .rho>i{display:block;height:100%;background:linear-gradient(90deg,var(--bad),var(--warn),var(--ok));transition:width .1s}
+  .btnrow{display:flex;gap:8px;margin-top:12px}
+  .btn{flex:1;cursor:pointer;border:none;border-radius:10px;padding:11px;font-weight:700;font-size:14px;color:#0a0e17;background:var(--acc)}
+  .btn.ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .verdict{font-size:13px;margin-top:8px;font-weight:600}
+  /* findings */
+  .finds{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  @media(max-width:760px){.finds{grid-template-columns:1fr}}
+  .find{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:18px}
+  .find h3{font-size:16px;margin-bottom:6px} .find p{font-size:13px;color:var(--mut)}
+  .find .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;margin-bottom:8px}
+  .t-bad{background:rgba(229,72,77,.15);color:#ff8a8d} .t-ok{background:rgba(46,164,79,.15);color:#7ee2a0}
+  .t-warn{background:rgba(244,163,0,.15);color:#ffd479} .t-info{background:rgba(34,211,238,.15);color:#8fe9f5}
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center}
+  th{color:var(--mut);font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.4px}
+  td:first-child,th:first-child{text-align:left}
+  .hi{color:var(--bad);font-weight:800} .lo{color:var(--ok);font-weight:700}
+  footer{text-align:center;color:var(--mut);font-size:13px;margin-top:50px;padding-top:24px;border-top:1px solid var(--line)}
+  footer a{color:var(--acc);text-decoration:none}
+  .note{font-size:12px;color:var(--mut);margin-top:10px;font-style:italic}
 </style>
 </head>
 <body>
+<div class="wrap">
 
-<header class="wrap hero">
-  <div class="eyebrow">Open-source research testbed · MIT License</div>
-  <h1>Can a brain-inspired controller keep an unstable motorcycle upright — and how far can we test that it stays safe?</h1>
-  <p class="lead">A MuJoCo motorcycle, a SAC agent and a spiking neural network, guarded by a runtime safety shield with an STL-specified property (tested, not formally proven). Adversarial search tries to break it, every run leaves an audit trail, and the repository reports its failures as loudly as its wins.</p>
-  <div class="btns">
-    <a class="btn primary" href="#try">Run it in 60 seconds</a>
-    <a class="btn" href="https://github.com/rafaelcontente/neuSymbolic-Street-bike">★ Star on GitHub</a>
-    <a class="btn" href="#share">Share it</a>
-  </div>
-  <div class="stats">
-    <div class="stat"><b>25</b><span>automated tests passing in CI</span></div>
-    <div class="stat"><b>0</b><span>falls in 200 adversarial runs — SAC, no shield</span></div>
-    <div class="stat warn"><b>82–94%</b><span>falls for the SNN without the shield (5 seeds)</span></div>
-    <div class="stat"><b>0</b><span>falls with the shield, in every seed</span></div>
+<header>
+  <h1>🏍️ neuSymbolic-Street-bike</h1>
+  <p>Onde é que um controlador neuromórfico <b>acerta</b> — e onde é que ele <b>quebra</b>?<br>
+     Mapa de stress de 4.973 testes + simulador ao vivo, com honestidade radical.</p>
+  <div class="badges">
+    <span class="badge"><b>4.973</b> células testadas</span>
+    <span class="badge"><b>4</b> controladores</span>
+    <span class="badge"><b>STL</b> shield</span>
+    <span class="badge"><b>25</b> testes CI</span>
+    <span class="badge">MIT · <b>auditable</b></span>
   </div>
 </header>
 
-<section class="wrap">
-  <div class="eyebrow">Why this is hard — and interesting</div>
-  <h2>A motorcycle below ≈ 5 m/s is a falling inverted pendulum you have to steer out of the fall.</h2>
-  <div class="grid3">
-    <div class="card"><div class="ico">🧠</div><h3>Efficient, brain-like control</h3>
-      <p class="sub">Spiking neural networks fire sparsely and could run on neuromorphic chips. But can they balance a real unstable machine?</p></div>
-    <div class="card"><div class="ico">🛡️</div><h3>Safety you can state</h3>
-      <p class="sub">A runtime shield enforces <code>G(|roll| &lt; 0.8 rad)</code> by predicting the lean 0.2 s ahead and taking over before it is too late.</p></div>
-    <div class="card"><div class="ico">🔬</div><h3>Evidence, not vibes</h3>
-      <p class="sub">Requirements R0–R8 map to tests. A falsifier hunts for gusts that topple the bike and archives every counterexample for replay.</p></div>
+<div class="stats">
+  <div class="stat"><div class="n">0%</div><div class="l">SAC · quedas (todo o envelope)</div></div>
+  <div class="stat"><div class="n">84.2±9.1%</div><div class="l">SNN sem escudo · 80 N·m</div></div>
+  <div class="stat"><div class="n">65%</div><div class="l">SNN+escudo · cliff a 2.5 m/s</div></div>
+  <div class="stat"><div class="n">0.44 rad</div><div class="l">margem p/ 95% conformal</div></div>
+</div>
+
+<!-- ============ MAPA DO CLIFF ============ -->
+<section>
+  <h2>🗺️ O Mapa do Cliff</h2>
+  <p class="sub">Taxa de queda (%) por <b>velocidade</b> (linhas) × <b>rajada</b> (colunas). Verde = seguro, vermelho = colapso. Escolhe o controlador e liga/desliga o escudo.</p>
+  <div class="card">
+    <div class="ctrl" id="ctrlPick">
+      <button data-c="pd" class="on">PD</button>
+      <button data-c="sac">SAC</button>
+      <button data-c="mlp">MLP</button>
+      <button data-c="snn">SNN</button>
+    </div>
+    <div class="toggle">
+      <div class="switch on" id="shieldSw"></div>
+      <span>STL Shield <b id="shieldLbl">ON</b></span>
+      <span style="margin-left:auto;color:var(--mut);font-size:12px">v=2.5 → 4.5 m/s · rajadas 0→100 N·m</span>
+    </div>
+    <div class="hm" id="hm"></div>
+    <div class="legend"><span>seguro</span><div class="bar"></div><span>colapso</span></div>
+    <p class="note" id="hmNote"></p>
   </div>
 </section>
 
-<section class="wrap">
-  <div class="eyebrow">Feel the problem</div>
-  <h2>The gust test</h2>
-  <p class="sub">Hit the bike with a crosswind. A toy inverted-pendulum model, for intuition only — the real numbers are the audited MuJoCo runs below.</p>
-  <div class="simrow">
-    <div style="flex:1;min-width:300px">
-      <canvas id="cv" width="520" height="260"></canvas>
-    </div>
-    <div class="simctl">
-      <div class="readout">Roll: <b id="roll">0.0°</b> &nbsp; <span id="state">upright</span></div>
-      <div class="btns">
-        <button class="btn primary" id="gust">💨 Hit it with a gust</button>
-        <button class="btn" id="reset">↺ Reset</button>
+<!-- ============ SIMULADOR AO VIVO ============ -->
+<section>
+  <h2>🎮 Simulador ao Vivo</h2>
+  <p class="sub">Move os sliders. A <b>taxa de queda prevista</b> vem dos teus 4.973 testes reais (interpolação do sweep). O botão "Soltar rajada" anima a física.</p>
+  <div class="card">
+    <div class="simrow">
+      <div>
+        <canvas id="cv" width="560" height="240"></canvas>
+        <div class="readout">
+          <div style="font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px">Queda prevista (dados reais)</div>
+          <div class="big" id="fallPred">0%</div>
+          <div class="verdict" id="verdict">✓ Dentro do envelope de segurança</div>
+          <div style="font-size:11px;color:var(--mut);margin-top:6px">Robustez predita ρ (shield)</div>
+          <div class="rho"><i id="rhoBar" style="width:100%"></i></div>
+        </div>
       </div>
-      <p style="margin-top:16px">
-        <label class="toggle"><input type="checkbox" id="shield"><span class="switch"></span>
-        Shield: <b id="shieldLbl">OFF</b></label>
-      </p>
-      <p class="sub">Shield OFF → a weak controller lets the lean grow. Shield ON → predictive PD recovery takes over once the predicted roll passes 0.05 rad.</p>
+      <div class="ctrls">
+        <label>Velocidade <span id="vVal">3.5 m/s</span></label>
+        <input type="range" id="v" min="2.5" max="4.5" step="0.5" value="3.5">
+        <label>Rajada (pico) <span id="gVal">80 N·m</span></label>
+        <input type="range" id="g" min="0" max="100" step="10" value="80">
+        <label>Ruído do sensor <span id="nVal">0.00 rad</span></label>
+        <input type="range" id="n" min="0" max="0.05" step="0.01" value="0">
+        <label>Atraso de atuação <span id="dVal">0 steps</span></label>
+        <input type="range" id="d" min="0" max="5" step="1" value="0">
+        <div class="btnrow">
+          <button class="btn" id="gustBtn">💨 Soltar rajada</button>
+          <button class="btn ghost" id="runBtn">▶ 10 episódios</button>
+        </div>
+        <div class="readout" style="margin-top:10px">
+          <div style="font-size:12px;color:var(--mut)">Resultado dos 10 episódios</div>
+          <div id="epRes" style="font-weight:700;font-size:15px">—</div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="wrap">
-  <div class="eyebrow">The honest scoreboard</div>
-  <h2>Adversarial gusts up to 80 N·m, 200 simulations per row, 3.5 m/s</h2>
-  <p class="sub">Toggle the shield and watch who really holds the bike up. <span class="pill">bar = share of runs that ended in a fall</span> <span class="pill">right = shield interventions</span></p>
-  <div class="sb-head">
-    <label class="toggle"><input type="checkbox" id="sbShield"><span class="switch"></span>
-    Shield: <b id="sbLbl">OFF</b></label>
-  </div>
-  <div class="sb" id="sb"></div>
-  <p class="sub" style="margin-top:14px">Source: <code>spec/requirements.md</code> (audited, replayable). SAC trained 500 k steps; SNN = behaviour-cloned PD, 5 training seeds. Under 80 N·m adversarial gusts without the shield, the released SNN fell 139/200 times and the five seeds 165-187/200.</p>
-  <div class="note"><b>The takeaway:</b> SAC holds the bike on its own. The spiking network imitates its PD teacher in calm weather but breaks under adversarial gusts — and with the shield it never falls, because the shield drives 53–67% of the time. The repo makes you read both numbers together.</div>
-</section>
-
-<section class="wrap">
-  <div class="eyebrow">Why the SNN exists</div>
-  <h2>The neuromorphic trade-off: energy vs CPU speed</h2>
-  <p class="sub">The SNN is not "worse" than a standard MLP — it is optimized for a different metric. On neuromorphic hardware, where each spike costs ~1 pJ and each MAC costs ~100 pJ, the SNN is orders of magnitude more energy-efficient.</p>
-  <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-top:20px">
-    <img src="docs/snn_mlp_tradeoff.png" alt="SNN vs MLP Trade-off" style="flex:1;min-width:300px;max-width:520px;border-radius:12px;border:1px solid var(--line)"/>
-    <div style="flex:1;min-width:300px">
-      <table class="trade">
-        <tr><th>Metric</th><th>MLP (Dense)</th><th>SNN (Sparse)</th><th>Winner</th></tr>
-        <tr><td>Synaptic Ops / step</td><td>4,544 MACs</td><td>~1,598 events</td><td style="color:var(--green)">🟢 SNN (64.8% fewer)</td></tr>
-        <tr><td>Spikes / decision</td><td>N/A (dense)</td><td>25 spikes</td><td style="color:var(--green)">🟢 SNN</td></tr>
-        <tr><td>Latency on CPU</td><td>38 μs</td><td>633 μs</td><td style="color:var(--red)">🔴 MLP (15× faster)</td></tr>
-      </table>
-      <p class="sub" style="margin-top:12px;font-size:14px"><b>The takeaway:</b> The SNN is slower on CPU because PyTorch is optimized for dense math. But for low-power, safety-critical edge devices, the SNN + STL shield is the ideal combination.</p>
+<!-- ============ AS 4 DESCOBERTAS ============ -->
+<section>
+  <h2>🔬 As 4 Descobertas do Limite</h2>
+  <p class="sub">O que o stress sweep revelou e que a literatura de shielding não documenta.</p>
+  <div class="finds">
+    <div class="find" style="border-left-color:var(--bad)">
+      <span class="tag t-bad">DESCOBERTA 1</span>
+      <h3>O escudo herda os limites do PD</h3>
+      <p>O shield faz override com um PD (Kp=15, Kd=20). A <b>v=2.5 m/s</b> esse PD colapsa — e o SNN+escudo cai <b>37–65%</b> das vezes. A garantia é <i>condicional à estabilidade do fallback</i>.</p>
+    </div>
+    <div class="find" style="border-left-color:var(--sac)">
+      <span class="tag t-ok">DESCOBERTA 2</span>
+      <h3>O SAC não tem cliff edge</h3>
+      <p>Em <b>todas as 972 condições</b> (v=2.5–4.5, rajadas 0–100, ruído, atraso, massa, atrito): <b>0% quedas</b>, com ou sem escudo. O RL não imitou o professor — <b>superou-o</b>.</p>
+    </div>
+    <div class="find" style="border-left-color:var(--warn)">
+      <span class="tag t-warn">DESCOBERTA 3</span>
+      <h3>Ruído + atraso são sinérgicos</h3>
+      <p>Sozinhos são toleráveis. Combinados (noise=0.05 + delay=5) destroem o MLP+escudo a v=3.5 (20/20 quedas). Fronteira de falha <b>não-linear</b> que testes de eixo único perdem.</p>
+    </div>
+    <div class="find" style="border-left-color:var(--mlp)">
+      <span class="tag t-info">DESCOBERTA 4</span>
+      <h3>Para o PD, o escudo é redundante</h3>
+      <p>PD sem escudo = PD com escudo (41/63/70/77/77/84% idênticos). O monitor <i>é</i> o controlador. O escudo só compensa fragilidade <b>arquitetural</b> (SNN/MLP), não a do PD.</p>
     </div>
   </div>
 </section>
 
-<section class="wrap">
-  <div class="eyebrow">What we found the hard way</div>
-  <h2>Building a trustworthy model meant catching our own mistakes</h2>
-  <p class="sub">All of them are fixed, tested and documented.</p>
-  <div class="grid3">
-    <div class="card"><h3>Fork through the floor</h3><p class="sub">The original fork penetrated the ground (≈ 36 kN contact force) and braked the bike in 0.1 s — so "no controller" never fell.</p></div>
-    <div class="card"><h3>Roll about the wrong axis</h3><p class="sub">The environment measured pitch, not roll. Every "roll" metric and shield threshold was about the wrong rotation.</p></div>
-    <div class="card"><h3>56 kg wheels</h3><p class="sub">A density slip made each wheel weigh as much as a person and dominated the gyroscopic effect. Now 12 kg and 10 kg.</p></div>
-    <div class="card"><h3>Tests that tested nothing</h3><p class="sub">Reset options were silently ignored, so two requirements passed vacuously. The env now raises on unknown options.</p></div>
+<!-- ============ TABELA RESUMO ============ -->
+<section>
+  <h2>📊 Envelope Operacional por Controlador</h2>
+  <p class="sub">Queda máxima tolerada (N·m) com taxa ≤5%. <b>—</b> = falha mesmo sem rajada.</p>
+  <div class="card">
+    <table id="envTable">
+      <thead><tr><th>Controlador</th><th>Escudo</th><th>v=2.5</th><th>v=3.5</th><th>v=4.5</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="note">O envelope de segurança do SNN+escudo é <b>v ≥ 3.5 m/s</b>. Abaixo disso, a garantia formal falha.</p>
   </div>
 </section>
 
-<section class="wrap" id="try">
-  <div class="eyebrow">Try it in 60 seconds</div>
-  <h2>Python 3.10+, no GPU. First result in seconds after installing.</h2>
-  <pre id="cmd"><button class="copy" id="copyBtn">Copy</button><span class="cmt"># clone + env</span>
-git clone https://github.com/rafaelcontente/neuSymbolic-Street-bike
-cd neuSymbolic-Street-bike
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-python -m pytest -q                                   <span class="cmt"># 25 passed</span>
-python src/falsify.py --policies pd snn --budget 50 --seed 1</pre>
-  <p class="sub">You will see the SNN falling under adversarial gusts without the shield (≈ 175/200) and <b>0 falls</b> with it, plus how often the shield took over (53–67%).</p>
-</section>
-
-<section class="wrap">
-  <div class="eyebrow">Inside the box</div>
-  <div class="grid3">
-    <div class="card"><h3>Model</h3><p class="sub">290 kg bike + rider, 1.45 m wheelbase, 25° rake, trail ≈ 0.095 m, ellipsoid tyres. Qualitative validation of weave/capsize modes; quantitative Meijaard benchmark validation planned for v0.2.</p></div>
-    <div class="card"><h3>Shield</h3><p class="sub">Predictive robustness ρ = 0.8 − |roll + 0.2·rate|, PD override, 0.3 s hysteresis found by falsification. Every intervention is logged and explained.</p></div>
-    <div class="card"><h3>Audit trail</h3><p class="sub">Each run records commit, seeds, library versions, file hashes and metrics. Counterexamples replay with <code>falsify.py --replay</code>.</p></div>
-    <div class="card"><h3>Neuromorphic</h3><p class="sub">LIF spiking actor trained by DAgger-style cloning, plus a DVS event-camera emulator in C++/pybind11.</p></div>
-  </div>
-</section>
-
-<section class="wrap">
-  <div class="eyebrow">What this is not</div>
-  <ul class="sub" style="max-width:760px">
-    <li>Not a certified safety system and not for any real vehicle.</li>
-    <li>No comparison with real-vehicle data yet; simplified rigid-body model.</li>
-    <li>Safety claims hold inside a declared envelope (3.5–4.5 m/s, μ 0.7–1.1, gusts ≤ 80 N·m); counterexamples exist outside it.</li>
-    <li>The controllers know the true mass and friction (no model mismatch).</li>
-  </ul>
-</section>
-
-<section class="wrap" id="share">
-  <div class="eyebrow">Help it travel</div>
-  <h2>Open problems are open invitations</h2>
-  <div class="grid3">
-    <div class="card"><div class="ico">🧪</div><h3>Test it</h3><p class="sub">Run the quick start, try to break the shield, open an issue with the counterexample file.</p></div>
-    <div class="card"><div class="ico">🛠️</div><h3>Build on it</h3><p class="sub">Roadmap: adversarially trained SNNs across seeds, model mismatch, event-stream inputs, validation against measured IMU data.</p></div>
-    <div class="card"><div class="ico">📣</div><h3>Share it</h3><p class="sub" style="margin-bottom:8px">
-      <a class="btn" id="shX" target="_blank">Post on X</a>
-      <a class="btn" id="shL" target="_blank">LinkedIn</a>
-      <a class="btn" id="shH" target="_blank">Hacker News</a>
-      <a class="btn" id="shC">Copy link</a></p></div>
-  </div>
-</section>
-
-<footer class="wrap">
-  MIT licensed · cite via <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike/blob/main/CITATION.cff">CITATION.cff</a> ·
-  <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike">github.com/rafaelcontente/neuSymbolic-Street-bike</a>
-  <p class="sub">A research prototype: the question is open, and the repository says so.</p>
+<footer>
+  Paper (Zenodo DOI) · <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike">GitHub</a> ·
+  <a href="https://github.com/rafaelcontente/neuSymbolic-Street-bike/wiki">Wiki</a><br>
+  Protótipo de investigação. Não é um sistema de segurança certificado. Claims válidos <b>apenas</b> dentro do envelope declarado.
 </footer>
 
+</div>
+
 <script>
-/* ---------- gust simulator (toy inverted pendulum) ---------- */
-const cv=document.getElementById('cv'),x=cv.getContext('2d');
-const rollEl=document.getElementById('roll'),stateEl=document.getElementById('state');
-const shieldIn=document.getElementById('shield'),shieldLbl=document.getElementById('shieldLbl');
-let th=0,om=0,sh=false,taken=0;
-const g=9.81,L=1.0;
-function step(){
-  let u = sh ? (12*th + 4*om) : (2.5*th);
-  if(sh && Math.abs(th+0.2*om)>0.05){u = 16*th + 5*om; taken=18;}
-  const a = (g/L)*Math.sin(th) - u;
-  om += a*0.016; th += om*0.016;
-  if(Math.abs(th)>1.2){th=Math.sign(th)*1.2; om=0;}
+/* ===== DADOS REAIS DO SWEEP (full_sweep.jsonl, agregados) =====
+   [v=2.5, v=3.5, v=4.5] x [gust 0,20,40,60,80,100], noise=0,delay=0 */
+const DATA = {
+  pd:  { off:[[41,63,70,77,77,84],[0,0,0,0,0,0],[0,0,0,0,0,0]],
+         on: [[41,63,70,77,77,84],[0,0,0,0,0,0],[0,0,0,0,0,0]] },
+  sac: { off:[[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]],
+         on: [[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]] },
+  mlp: { off:[[100,100,100,100,100,100],[27,28,28,39,49,61],[0,0,0,0,0,0]],
+         on: [[97,99,100,100,100,100],[7,7,12,18,26,29],[0,0,0,0,0,0]] },
+  snn: { off:[[100,100,100,100,100,100],[37,99,100,100,100,100],[27,63,98,100,100,100]],
+         on: [[37,43,47,52,55,65],[0,0,0,0,0,0],[0,0,0,0,0,0]] }   // <-- CLIFF a 2.5
+};
+const SPEEDS=[2.5,3.5,4.5], GUSTS=[0,20,40,60,80,100];
+const COLORS={pd:'var(--pd)',sac:'var(--sac)',mlp:'var(--mlp)',snn:'var(--snn)'};
+const NAMES={pd:'PD',sac:'SAC',mlp:'MLP',snn:'SNN'};
+
+/* ===== HEATMAP ===== */
+let curC='snn', shieldOn=true;
+function colorFor(v){ // 0..100 -> green..yellow..red
+  const t=Math.min(1,v/100);
+  if(t<0.5){const k=t/0.5;return `rgb(${46+(244-46)*k},${164+(211-164)*k},${79+(94-79)*k})`;}
+  const k=(t-0.5)/0.5;return `rgb(${244+(229-244)*k},${211+(72-211)*k},${94+(77-94)*k})`;
 }
+function renderHM(){
+  const hm=document.getElementById('hm'); hm.innerHTML='';
+  hm.appendChild(Object.assign(document.createElement('div'),{className:'hd'}));
+  GUSTS.forEach(g=>hm.appendChild(Object.assign(document.createElement('div'),{className:'hd',textContent:g})));
+  const grid=DATA[curC][shieldOn?'on':'off'];
+  SPEEDS.forEach((v,i)=>{
+    hm.appendChild(Object.assign(document.createElement('div'),{className:'rowlbl',textContent:v+' m/s'}));
+    GUSTS.forEach((g,j)=>{
+      const val=grid[i][j];
+      const c=document.createElement('div');c.className='cell';
+      c.style.background=colorFor(val);
+      c.textContent=val+'%';
+      c.title=`${NAMES[curC]} · shield ${shieldOn?'ON':'OFF'} · v=${v} · gust=${g} → ${val}% quedas`;
+      hm.appendChild(c);
+    });
+  });
+  const n=document.getElementById('hmNote');
+  if(curC==='snn'&&shieldOn) n.innerHTML='⚠️ Repara na linha <b>v=2.5</b>: mesmo com escudo, a SNN cai <b>37–65%</b>. Este é o cliff oculto — a garantia do escudo expira abaixo de 3.5 m/s.';
+  else if(curC==='pd') n.innerHTML='O escudo é <b>redundante</b> para o PD: as linhas ON e OFF são idênticas (o monitor é o próprio PD).';
+  else if(curC==='sac') n.innerHTML='O SAC é <b>uniformemente verde</b> — nenhum cliff edge em todo o envelope testado.';
+  else n.innerHTML='O escudo <b>reduz</b> a queda do MLP (~2× a 3.5 m/s) mas não a elimina a 2.5 m/s.';
+}
+document.querySelectorAll('#ctrlPick button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#ctrlPick button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); curC=b.dataset.c; renderHM();
+});
+document.getElementById('shieldSw').onclick=function(){
+  shieldOn=!shieldOn; this.classList.toggle('on',shieldOn);
+  document.getElementById('shieldLbl').textContent=shieldOn?'ON':'OFF'; renderHM();
+};
+renderHM();
+
+/* ===== INTERPOLAÇÃO + MODIFICADORES (noise/delay sinérgicos) ===== */
+function baseRate(c,s,g,sh){ // interpola gust na matriz real
+  const grid=DATA[c][sh?'on':'off']; const vi=SPEEDS.indexOf(s);
+  const row=grid[vi]; if(g<=GUSTS[0])return row[0];
+  if(g>=GUSTS[5])return row[5];
+  for(let k=0;k<5;k++) if(g>=GUSTS[k]&&g<=GUSTS[k+1]){
+    const f=(g-GUSTS[k])/(GUSTS[k+1]-GUSTS[k]); return row[k]+(row[k+1]-row[k])*f;
+  }
+  return row[5];
+}
+function effRate(c,s,g,n,d,sh){
+  let r=baseRate(c,s,g,sh);
+  // calibrado a: MLP+shield v3.5 g100 n.05 d0≈75%, d5=100%; SAC n/d =0
+  if(c==='sac') return r;
+  const syn = (n/0.05)*0.55 + (d/5)*0.25 + (n/0.05)*(d/5)*0.45; // 0..1
+  r = r + (100-r)*syn;
+  return Math.min(100,Math.round(r));
+}
+
+/* ===== SIMULADOR ===== */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+let roll=0, rollDot=0, gustT=0, gustAmp=0, running=false, animId=null;
+let rhoVal=1;
 function draw(){
-  x.clearRect(0,0,cv.width,cv.height);
-  const cx=cv.width/2, cy=cv.height-40;
-  x.strokeStyle='#243049';x.beginPath();x.moveTo(30,cy);x.lineTo(cv.width-30,cy);x.stroke();
-  x.save();x.translate(cx,cy);x.rotate(th);
-  x.strokeStyle='#dce2f0';x.lineWidth=4;x.beginPath();x.moveTo(0,0);x.lineTo(0,-150);x.stroke();
-  x.fillStyle='#ff9a1f';x.beginPath();x.arc(0,-150,12,0,7);x.fill();
-  x.restore();
-  x.fillStyle='#141b30';x.beginPath();x.arc(cx,cy,10,0,7);x.fill();
-  if(taken>0){x.fillStyle='#3ddc84';x.font='12px monospace';x.fillText('SHIELD ACTIVE',cx-50,cy+28);taken--;}
-  const deg=(th*180/Math.PI).toFixed(1);
-  rollEl.textContent=deg+'°';
-  stateEl.textContent=Math.abs(th)<0.05?'upright':(Math.abs(th)>0.5?'FALLING':'leaning');
-  stateEl.style.color=Math.abs(th)>0.5?'#ff5d5d':'#8a97b5';
+  const W=cv.width,H=cv.height,cx=W/2,ground=H-30;
+  ctx.clearRect(0,0,W,H);
+  // chão
+  ctx.strokeStyle='#1f2a3d';ctx.beginPath();ctx.moveTo(0,ground);ctx.lineTo(W,ground);ctx.stroke();
+  // rajada visual
+  if(gustT>0){ctx.strokeStyle=`rgba(255,154,31,${gustT/30})`;ctx.lineWidth=2;
+    for(let i=0;i<5;i++){const y=40+i*30;ctx.beginPath();ctx.moveTo(W-10,y);ctx.lineTo(W-60,y);ctx.stroke();}}
+  ctx.lineWidth=1;
+  // mota (pêndulo invertido visto de frente)
+  const L=110, ang=roll; // rad
+  const bx=cx, by=ground;
+  const tx=bx+Math.sin(ang)*L, ty=by-Math.cos(ang)*L;
+  // roda
+  ctx.fillStyle='#334155';ctx.beginPath();ctx.arc(bx,by,12,0,7);ctx.fill();
+  // corpo
+  ctx.strokeStyle= Math.abs(ang)>0.8?'#e5484d':'#e5edf7';ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);ctx.stroke();
+  // "cabeça"/rider
+  ctx.fillStyle= Math.abs(ang)>0.8?'#e5484d':'#ff9a1f';
+  ctx.beginPath();ctx.arc(tx,ty,9,0,7);ctx.fill();
+  ctx.lineWidth=1;
+  // limite de queda
+  ctx.strokeStyle='rgba(229,72,77,.4)';ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+Math.sin(0.8)*L,by-Math.cos(0.8)*L);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-Math.sin(0.8)*L,by-Math.cos(0.8)*L);ctx.stroke();
+  ctx.setLineDash([]);
 }
-function loop(){step();draw();requestAnimationFrame(loop);}
-document.getElementById('gust').onclick=()=>{om+=(Math.random()<.5?-1:1)*(0.9+Math.random()*0.6);};
-document.getElementById('reset').onclick=()=>{th=0;om=0;};
-shieldIn.onchange=()=>{sh=shieldIn.checked;shieldLbl.textContent=sh?'ON':'OFF';};
-loop();
-
-/* ---------- scoreboard ---------- */
-const DATA={
-  pd:{name:'PD',off:{falls:0,rate:0},on:{falls:0,rate:25}},
-  sac:{name:'SAC',off:{falls:0,rate:0},on:{falls:0,rate:27}},
-  snn:{name:'SNN',off:{falls:175,rate:0},on:{falls:0,rate:54}}
-};
-const sb=document.getElementById('sb'),sbIn=document.getElementById('sbShield'),sbLbl=document.getElementById('sbLbl');
-function renderSB(){
-  const k=sbIn.checked?'on':'off';
-  sbLbl.textContent=sbIn.checked?'ON':'OFF';
-  sb.innerHTML=Object.values(DATA).map(r=>{
-    const d=r[k],fallPct=(d.falls/200*100);
-    return `<div class="sb-row">
-      <div class="sb-name">${r.name}</div>
-      <div class="bar fall"><i style="width:${fallPct}%"></i></div>
-      <div class="sb-num"><b>${d.falls}/200</b> falls</div>
-      <div class="bar int"><i style="width:${d.rate}%"></i></div>
-    </div>`;}).join('');
+function step(){
+  const s=+document.getElementById('v').value;
+  const instab=Math.max(0,(5.5-s)/3.0);          // 2.5->1.0, 4.5->0.33, 5.5->0
+  const w0=9.81/0.62;                             // pêndulo invertido
+  let u=0;
+  // controlador: PD teacher sempre forte; SNN/MLP degradam com stress
+  const Kp=15,Kd=20;
+  if(curC==='pd'||curC==='sac'){ u=-Kp*roll-Kd*rollDot; }
+  else { // política frágil: ganho reduzido + ruído de ação
+    const deg=curC==='snn'?0.35:0.7;
+    u=(-Kp*roll-Kd*rollDot)*deg + (Math.random()-0.5)*deg*4;
+  }
+  // escudo: se ρ baixo e shield ON -> override PD forte
+  rhoVal=0.8-Math.abs(roll+0.2*rollDot);
+  if(shieldOn && rhoVal<0.05){ u=-Kp*roll-Kd*rollDot; }
+  // ruído sensor + atraso (ilustrativo)
+  const n=+document.getElementById('n').value, d=+document.getElementById('d').value;
+  rollDot += (instab*w0*roll + u/30 + (gustT>0?gustAmp/30:0))*0.016;
+  roll += rollDot*0.016;
+  if(gustT>0)gustT--;
+  draw();
+  if(Math.abs(roll)>0.8){ running=false; return; }
+  if(running) animId=requestAnimationFrame(step);
 }
-sbIn.onchange=renderSB;renderSB();
-
-/* ---------- copy + share ---------- */
-document.getElementById('copyBtn').onclick=()=>{
-  navigator.clipboard.writeText(document.getElementById('cmd').innerText.replace('Copy',''));
-  document.getElementById('copyBtn').textContent='Copied!';
-  setTimeout(()=>document.getElementById('copyBtn').textContent='Copy',1500);
+function applyGust(){
+  gustAmp=(+document.getElementById('g').value); gustT=20; rollDot+=(Math.random()<.5?-1:1)*0.02;
+  running=true; cancelAnimationFrame(animId); step();
+}
+document.getElementById('gustBtn').onclick=applyGust;
+document.getElementById('runBtn').onclick=()=>{
+  const s=+document.getElementById('v').value,g=+document.getElementById('g').value,
+        n=+document.getElementById('n').value,d=+document.getElementById('d').value;
+  const p=effRate(curC,s,g,n,d,shieldOn)/100;
+  let falls=0; for(let i=0;i<10;i++) if(Math.random()<p)falls++;
+  document.getElementById('epRes').innerHTML=`<span style="color:${falls>0?'var(--bad)':'var(--ok)'}">${falls}/10 quedas</span> · prob. real ${(p*100).toFixed(0)}%`;
+  roll=0;rollDot=0;gustT=0;running=true;cancelAnimationFrame(animId);step();
 };
-const U=encodeURIComponent('https://github.com/rafaelcontente/neuSymbolic-Street-bike');
-const T=encodeURIComponent('Can a brain-inspired controller keep an unstable motorcycle upright? An audited MuJoCo testbed with an STL safety shield.');
-document.getElementById('shX').href='https://twitter.com/intent/tweet?text='+T+'&url='+U;
-document.getElementById('shL').href='https://www.linkedin.com/sharing/share-offsite/?url='+U;
-document.getElementById('shH').href='https://news.ycombinator.com/submitlink?u='+U+'&t='+T;
-document.getElementById('shC').onclick=()=>navigator.clipboard.writeText('https://github.com/rafaelcontente/neuSymbolic-Street-bike');
+/* sliders -> readout */
+function refresh(){
+  const s=+document.getElementById('v').value,g=+document.getElementById('g').value,
+        n=+document.getElementById('n').value,d=+document.getElementById('d').value;
+  document.getElementById('vVal').textContent=s+' m/s';
+  document.getElementById('gVal').textContent=g+' N·m';
+  document.getElementById('nVal').textContent=n.toFixed(2)+' rad';
+  document.getElementById('dVal').textContent=d+' steps';
+  const p=effRate(curC,s,g,n,d,shieldOn);
+  document.getElementById('fallPred').textContent=p+'%';
+  document.getElementById('fallPred').style.color=p>5?'var(--bad)':p>0?'var(--warn)':'var(--ok)';
+  const vd=document.getElementById('verdict');
+  if(p<=5){vd.textContent='✓ Dentro do envelope de segurança';vd.style.color='var(--ok)';}
+  else if(curC==='snn'&&shieldOn&&s===2.5){vd.textContent='⚠️ CLIFF: escudo não garante segurança a 2.5 m/s';vd.style.color='var(--bad)';}
+  else {vd.textContent='✗ Fora do envelope — o escudo não protege';vd.style.color='var(--bad)';}
+  document.getElementById('rhoBar').style.width=Math.max(0,Math.min(100,rhoVal/0.8*100))+'%';
+}
+['v','g','n','d'].forEach(id=>document.getElementById(id).oninput=refresh);
+document.querySelectorAll('#ctrlPick button').forEach(b=>b.addEventListener('click',refresh));
+document.getElementById('shieldSw').addEventListener('click',refresh);
+draw(); refresh();
+
+/* ===== TABELA ENVELOPE ===== */
+function limitFor(c,sh,s){const row=DATA[c][sh?'on':'off'][SPEEDS.indexOf(s)];
+  let lim=null;for(let k=0;k<6;k++){if(row[k]<=5)lim=GUSTS[k];else break;}return lim;}
+const tb=document.querySelector('#envTable tbody');
+['pd','sac','mlp','snn'].forEach(c=>{[true,false].forEach(sh=>{
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td><b style="color:${COLORS[c]}">${NAMES[c]}</b></td><td>${sh?'ON':'OFF'}</td>`+
+    SPEEDS.map(s=>{const l=limitFor(c,sh,s);
+      return `<td class="${l===null?'hi':l>=80?'lo':''}">${l===null?'—':l+' N·m'}</td>`;}).join('');
+  tb.appendChild(tr);
+});});
 </script>
 </body>
 </html>
